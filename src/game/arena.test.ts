@@ -7,8 +7,11 @@ import { BAL } from "./consts.ts";
 import { NAMES_F, NAMES_M } from "./content.ts";
 import { getMenuIntroState, MENU_SUBTITLE, MENU_TIMING } from "./menuIntro.ts";
 import { shopForIndoorUnit } from "./shopLogic.ts";
+import fs from "node:fs";
+import path from "node:path";
+import zlib from "node:zlib";
 import { BIZ_PLOTS, BIZ_ORDER, describeBizStage, hitTestBizPlot } from "./art/bizStreet.ts";
-import { isSheetClass, recolorAtlasPixels, selectSheetFrame, SHEET_CLASSES } from "./art/sheetLogic.ts";
+import { hasDedicatedWalkSheet, isSheetClass, recolorAtlasPixels, selectSheetFrame, SHEET_CLASSES, SHEET_WALK_FRAMES, walkRateOf } from "./art/sheetLogic.ts";
 
 test("character proportions avoid oversized heads across all scales", () => {
   for (const scale of [0.78, 0.94, 1.0, 1.09, 1.14]) {
@@ -221,11 +224,9 @@ test("gang sprite-sheet logic maps poses smoothly and recolors variants safely",
   assert.equal(isSheetClass("guard"), false);
 
   assert.equal(selectSheetFrame({ cls: "rat", state: "idle", moving: false, id: 1 }, 0).frame, 0);
-  const walkSet = new Set<number>();
-  for (let i = 0; i < 4; i++) {
-    walkSet.add(selectSheetFrame({ cls: "cutter", state: "idle", moving: true, anim: i / 6 + 0.01 }, 0).frame);
-  }
-  assert.deepEqual([...walkSet].sort((a, b) => a - b), [1, 2, 3]);
+  const cutterWalkPose = selectSheetFrame({ cls: "cutter", state: "idle", moving: true, anim: 3.25 / walkRateOf("cutter") }, 0);
+  assert.equal(cutterWalkPose.atlasKind, "walk");
+  assert.equal(cutterWalkPose.frame, 3);
 
   const meleeWindup = selectSheetFrame({ cls: "hulk", state: "attack", st: 0.03, atkDur: 0.36 }, 0);
   const meleeStrike = selectSheetFrame({ cls: "hulk", state: "attack", st: 0.22, atkDur: 0.36 }, 0);
@@ -251,4 +252,114 @@ test("gang sprite-sheet logic maps poses smoothly and recolors variants safely",
   recolorAtlasPixels(px, "cutter", 0, true);
   assert.equal(px[0], 246);
   assert.equal(px[7], 0);
+});
+
+test("all four gang fighters walk or run with full 8-frame alternating stride cycles across move and loot-approach", () => {
+  for (const cls of SHEET_CLASSES) assert.equal(hasDedicatedWalkSheet(cls), true);
+  assert.equal(hasDedicatedWalkSheet("guard"), false);
+  assert.ok(SHEET_WALK_FRAMES >= 6, "dedicated walk/run cycle must have at least 6 frames");
+
+  for (const cls of SHEET_CLASSES) {
+    const rate = walkRateOf(cls);
+    const visited: number[] = [];
+    for (let i = 0; i < SHEET_WALK_FRAMES; i++) {
+      const pose = selectSheetFrame({ cls, state: "idle", moving: true, anim: (i + 0.25) / rate }, 0);
+      assert.equal(pose.atlasKind, "walk");
+      assert.equal(pose.bobY, 0);
+      visited.push(pose.frame);
+    }
+    assert.deepEqual(visited, [0, 1, 2, 3, 4, 5, 6, 7]);
+
+    const lootApproach = selectSheetFrame({ cls, state: "loot", moving: true, anim: 3.25 / rate }, 0);
+    assert.equal(lootApproach.atlasKind, "walk");
+    assert.equal(lootApproach.frame, 3);
+
+    const lootWork = selectSheetFrame({ cls, state: "loot", moving: false, id: 1 }, 0);
+    assert.equal(lootWork.atlasKind, "main");
+    assert.equal(lootWork.frame, 4);
+  }
+});
+
+test("all character PNG sheets and procedural sprites have binary opaque alpha with zero interior pinholes", () => {
+  const spritesDir = path.resolve(process.cwd(), "src/assets/sprites");
+  const files = fs.readdirSync(spritesDir).filter((f) => f.endsWith(".png"));
+  assert.ok(
+    files.includes("rat_walk.png") &&
+      files.includes("hulk_walk.png") &&
+      files.includes("runner_run.png") &&
+      files.includes("cutter_walk.png")
+  );
+
+  for (const f of files) {
+    const buf = fs.readFileSync(path.join(spritesDir, f));
+    let i = 8, w = 0, h = 0;
+    const idats: Buffer[] = [];
+    while (i < buf.length) {
+      const len = buf.readUInt32BE(i);
+      const type = buf.toString("ascii", i + 4, i + 8);
+      const data = buf.subarray(i + 8, i + 8 + len);
+      if (type === "IHDR") { w = data.readUInt32BE(0); h = data.readUInt32BE(4); }
+      else if (type === "IDAT") idats.push(data);
+      i += 12 + len;
+    }
+    const raw = zlib.inflateSync(Buffer.concat(idats));
+    const row = 1 + w * 4;
+    const alpha = new Uint8Array(w * h);
+    let semiCount = 0;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const a = raw[y * row + 1 + x * 4 + 3];
+        alpha[y * w + x] = a;
+        if (a > 0 && a < 255) semiCount++;
+      }
+    }
+    assert.equal(semiCount, 0, `${f} must not contain semi-transparent pixels`);
+
+    const frames = Math.round(w / 148);
+    for (let fr = 0; fr < frames; fr++) {
+      const fw = 148, x0 = fr * fw;
+      const vis = new Uint8Array(fw * h);
+      const q: number[] = [];
+      for (let x = 0; x < fw; x++) {
+        if (alpha[x0 + x] === 0) { vis[x] = 1; q.push(x); }
+        if (alpha[(h - 1) * w + x0 + x] === 0) { vis[(h - 1) * fw + x] = 1; q.push((h - 1) * fw + x); }
+      }
+      for (let y = 0; y < h; y++) {
+        if (alpha[y * w + x0] === 0 && !vis[y * fw]) { vis[y * fw] = 1; q.push(y * fw); }
+        if (alpha[y * w + x0 + fw - 1] === 0 && !vis[y * fw + fw - 1]) { vis[y * fw + fw - 1] = 1; q.push(y * fw + fw - 1); }
+      }
+      for (let qi = 0; qi < q.length; qi++) {
+        const p = q[qi], px = p % fw, py = (p / fw) | 0;
+        for (const [nx, ny] of [[px - 1, py], [px + 1, py], [px, py - 1], [px, py + 1]]) {
+          if (nx < 0 || nx >= fw || ny < 0 || ny >= h) continue;
+          const np = ny * fw + nx;
+          if (!vis[np] && alpha[ny * w + x0 + nx] === 0) { vis[np] = 1; q.push(np); }
+        }
+      }
+      for (let start = 0; start < fw * h; start++) {
+        const sx = start % fw, sy = (start / fw) | 0;
+        if (vis[start] || alpha[sy * w + x0 + sx] > 0) continue;
+        const hq = [start];
+        vis[start] = 1;
+        for (let hi = 0; hi < hq.length; hi++) {
+          const p = hq[hi], px = p % fw, py = (p / fw) | 0;
+          for (const [nx, ny] of [[px - 1, py], [px + 1, py], [px, py - 1], [px, py + 1]]) {
+            if (nx < 0 || nx >= fw || ny < 0 || ny >= h) continue;
+            const np = ny * fw + nx;
+            if (!vis[np] && alpha[ny * w + x0 + nx] === 0) { vis[np] = 1; hq.push(np); }
+          }
+        }
+        assert.ok(hq.length > 16, `${f} frame ${fr} has tiny interior hole (${hq.length}px)`);
+      }
+    }
+  }
+
+  for (const [id, L] of Object.entries(LOOKS)) {
+    const px = new Px(SW, SH);
+    drawChar(px, L, getPose("idle", 0, { civ: id.startsWith("civ_"), female: L.gender === "f" }), {});
+    px.outline("#080b10");
+    for (let idx = 3; idx < px.d.length; idx += 4) {
+      assert.ok(px.d[idx] === 0 || px.d[idx] === 255, `${id} procedural sprite has translucent pixel alpha=${px.d[idx]}`);
+    }
+  }
 });

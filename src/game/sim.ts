@@ -487,8 +487,8 @@ function runState(a: any, dt: number, think: (a: any, dt: number) => void) {
       const sp = spdOf(a);
       if (p) {
         const side = (a.id & 1) ? -1 : 1;
-        const insideX = p.type === "charge" ? p.x + side * 14 : p.x + side * 34;
-        const insideY = p.type === "charge" ? 133 : 132;
+        const insideX = p.type === "charge" ? p.x + side * 3 : p.x + side * 5;
+        const insideY = p.type === "charge" ? 137 : 136;
         let tx = p.x, ty = 148;
         if (prog < 0.16) {
           tx = p.x; ty = insideY;

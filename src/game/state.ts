@@ -92,11 +92,13 @@ export function afterimage(u: any, col = "#6fe0e6", pose?: string, fr?: number) 
   if (!r.ghosts) r.ghosts = [];
   if (r.ghosts.length > 32) r.ghosts.shift();
   const useSheet = u.team === 0 && isSheetClass(u.cls);
+  const sheetPose = useSheet ? selectSheetFrame(u, G.t) : null;
   r.ghosts.push({
     x: u.x, y: u.y, face: u.face >= 0 ? 1 : -1,
     cls: useSheet ? u.cls : undefined,
     variant: u.variant || 0,
-    sheetFrame: useSheet ? selectSheetFrame(u, G.t).frame : 0,
+    sheetFrame: sheetPose ? sheetPose.frame : 0,
+    sheetKind: sheetPose?.atlasKind || "main",
     look: u.look || (u.team === 0 ? u.cls : u.type),
     eqi: u.team === 0 ? { ...u.eqi } : null,
     pose: pose || u.state || "idle",

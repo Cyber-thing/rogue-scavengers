@@ -323,120 +323,32 @@ function drawOpenShopDoor(g: CanvasRenderingContext2D, p: any, x0: number) {
   const isNet = p.type === "netcafe";
   const isCharge = p.type === "charge";
   const glowCol = isNet ? "#6fe0e6" : "#ffaa44";
-  const wallBg = isNet ? "#133a44" : isCharge ? "#16343e" : "#4b2814";
-  const floorBg = isNet ? "#1d4f5c" : isCharge ? "#204754" : "#66391d";
+  const wallBg = isNet ? "#12343e" : isCharge ? "#16343e" : "#442412";
+  const floorBg = isNet ? "#1c4a56" : isCharge ? "#204754" : "#5e341a";
+  const dx = isCharge ? x0 + 158 : x0 + 150;
+  const dw = isCharge ? 32 : 48;
 
-  if (isCharge) {
-    // Открытый подсвеченный интерьер киоска FUSION CELL
-    g.fillStyle = "#070a0f";
-    g.fillRect(x0 + 122, 100, 104, 76);
-    g.fillStyle = wallBg;
-    g.fillRect(x0 + 124, 102, 100, 74);
-    g.fillStyle = "rgba(111,224,230,.24)";
-    g.fillRect(x0 + 124, 102, 100, 18);
-    g.fillStyle = "#6fe0e6";
-    g.fillRect(x0 + 130, 104, 88, 2);
-    // Серверные стойки и ячейки энергии на задней стене
-    for (const sx of [x0 + 130, x0 + 196]) {
-      g.fillStyle = "#0b1a20";
-      g.fillRect(sx, 114, 22, 46);
-      for (let sy = 118; sy < 156; sy += 6) {
-        g.fillStyle = sy % 12 === 0 ? "#6fe0e6" : "#ff9a46";
-        g.fillRect(sx + 3, sy, 14, 2);
-      }
-    }
-    g.fillStyle = floorBg;
-    g.fillRect(x0 + 124, 160, 100, 16);
-    g.fillStyle = "rgba(111,224,230,.20)";
-    g.fillRect(x0 + 152, GY, 44, 9);
-    return;
-  }
-
-  // Панорамный подсвеченный интерьер всего магазина (левая витрина + центр + правая витрина)
-  const ix = x0 + 24, iw = 300;
-  g.fillStyle = "#070a0f";
-  g.fillRect(ix - 2, 100, iw + 4, 76);
-  g.fillStyle = wallBg;
-  g.fillRect(ix, 102, iw, 74);
-  // Яркая верхняя потолочная подсветка
-  g.fillStyle = isNet ? "rgba(111,224,230,.28)" : "rgba(255,184,76,.30)";
-  g.fillRect(ix, 102, iw, 20);
-  for (let lx = ix + 10; lx < ix + iw - 8; lx += 18) {
-    g.fillStyle = glowCol;
-    g.fillRect(lx, 105, 8, 2);
-  }
-  // Приглушённые задние полки / стойки внутри помещения (за спиной бойца)
-  if (isNet) {
-    for (const sx of [x0 + 32, x0 + 82, x0 + 214, x0 + 264]) {
-      g.fillStyle = "#0b222a";
-      g.fillRect(sx, 124, 40, 38);
-      g.fillStyle = "#164856";
-      g.fillRect(sx + 4, 127, 32, 16);
-      g.fillStyle = "#6fe0e6aa";
-      g.fillRect(sx + 6, 130, 18, 2);
-      g.fillRect(sx + 6, 135, 24, 2);
-    }
-  } else {
-    for (const sx of [x0 + 30, x0 + 212]) {
-      g.fillStyle = "#361a0a";
-      g.fillRect(sx, 124, 106, 36);
-      for (const ry of [134, 148]) {
-        g.fillStyle = "#6b4426";
-        g.fillRect(sx + 4, ry, 98, 2);
-        for (let bx = sx + 8; bx < sx + 98; bx += 12) {
-          g.fillStyle = (bx % 24 === 0) ? "#d9a23a" : "#b8553a";
-          g.fillRect(bx, ry - 8, 7, 8);
-        }
-      }
-    }
-  }
-  // Кассовая стойка в глубине у двери
-  g.fillStyle = isNet ? "#0e2d36" : "#3a2010";
-  g.fillRect(x0 + 150, 142, 48, 20);
-  g.fillStyle = glowCol;
-  g.fillRect(x0 + 154, 142, 40, 2);
-
-  // Светлый пол и широкий конус света из открытой двери на тротуар
-  g.fillStyle = floorBg;
-  g.fillRect(ix, 162, iw, 14);
-  g.fillStyle = isNet ? "rgba(111,224,230,.22)" : "rgba(255,192,92,.24)";
-  g.fillRect(x0 + 150, GY, 48, 9);
-  g.fillRect(x0 + 156, GY + 9, 36, 4);
-
-  // Распахнутая створка двери
-  g.fillStyle = "#161c24";
-  g.fillRect(x0 + 148, 108, 7, 68);
-  g.fillStyle = isNet ? "#266872" : "#5c4a38";
-  g.fillRect(x0 + 149, 111, 4, 42);
-}
-
-function drawStorefrontOverlay(g: CanvasRenderingContext2D, p: any, x0: number) {
-  const isNet = p.type === "netcafe";
-  const isCharge = p.type === "charge";
-
-  if (isCharge) {
-    g.fillStyle = "rgba(111,224,230,.08)";
-    g.fillRect(x0 + 124, 102, 100, 58);
-    g.fillStyle = "#0a0d12";
-    g.fillRect(x0 + 122, 100, 104, 3);
-    return;
-  }
-
-  // Лёгкие полупрозрачные блики стекла и тонкие перемычки рамы поверх персонажа (персонаж остаётся чётко видимым!)
-  for (const wx of [x0 + 24, x0 + 204]) {
-    g.fillStyle = isNet ? "rgba(90,224,236,.07)" : "rgba(255,186,96,.07)";
-    g.fillRect(wx, 102, 120, 72);
-    g.fillStyle = "rgba(255,255,255,.10)";
-    g.fillRect(wx + 12, 102, 5, 72);
-    g.fillRect(wx + 72, 102, 3, 72);
-    g.fillStyle = "#2a3038";
-    g.fillRect(wx - 2, 174, 124, 3);
-  }
-  g.fillStyle = "rgba(18,24,32,.75)";
-  g.fillRect(x0 + 145, 102, 4, 74);
-  g.fillRect(x0 + 199, 102, 4, 74);
+  // Непрозрачная открытая дверь (только дверной проём, весь фасад и витрины остаются полностью плотными!)
   g.fillStyle = "#0a0d12";
-  g.fillRect(x0 + 22, 100, 304, 3);
+  g.fillRect(dx - 2, 110, dw + 4, 66);
+  g.fillStyle = wallBg;
+  g.fillRect(dx, 112, dw, 64);
+  // Тёплый/циановый верхний свет в проёме и непрозрачный прилавок внутри
+  g.fillStyle = glowCol;
+  g.fillRect(dx + 3, 114, dw - 6, 2);
+  g.fillStyle = isNet ? "#0b242c" : isCharge ? "#0c222a" : "#30180a";
+  g.fillRect(dx + 4, 144, dw - 8, 18);
+  g.fillStyle = floorBg;
+  g.fillRect(dx, 162, dw, 14);
+  // Распахнутая створка двери у косяка
+  g.fillStyle = "#161c24";
+  g.fillRect(dx, 112, 5, 64);
+  g.fillStyle = isNet ? "#266872" : "#5c4a38";
+  g.fillRect(dx + 1, 114, 3, 38);
+  // Свет на тротуаре перед порогом
+  g.fillStyle = isNet ? "rgba(111,224,230,.22)" : "rgba(255,192,92,.24)";
+  g.fillRect(dx, GY, dw, 8);
+  g.fillRect(dx + 6, GY + 8, dw - 12, 3);
 }
 
 function drawShops(g: CanvasRenderingContext2D, cam: number, r: any) {
@@ -476,7 +388,6 @@ function drawShops(g: CanvasRenderingContext2D, cam: number, r: any) {
         shadow(g, sxOf(u.x, cam), syOf(u.y), 24, "rgba(0,0,0,.35)");
         drawFighter(g, u, cam, false);
       }
-      drawStorefrontOverlay(g, p, x0);
     }
 
     if (!active || visitors.length === 0) {

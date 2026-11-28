@@ -2,14 +2,19 @@
    БРАУЗЕРНЫЙ КЭШ PNG-АТЛАСОВ ДЛЯ БОЙЦОВ БАНДЫ (rat, hulk, runner, cutter)
    ====================================================================== */
 import ratSheetUrl from "../../assets/sprites/rat.png";
+import ratWalkSheetUrl from "../../assets/sprites/rat_walk.png";
 import hulkSheetUrl from "../../assets/sprites/hulk.png";
+import hulkWalkSheetUrl from "../../assets/sprites/hulk_walk.png";
 import runnerSheetUrl from "../../assets/sprites/runner.png";
+import runnerRunSheetUrl from "../../assets/sprites/runner_run.png";
 import cutterSheetUrl from "../../assets/sprites/cutter.png";
+import cutterWalkSheetUrl from "../../assets/sprites/cutter_walk.png";
 import {
   SHEET_ANCHOR_X,
   SHEET_ANCHOR_Y,
   SHEET_CELL_H,
   SHEET_CELL_W,
+  SheetAtlasKind,
   SheetClass,
   isSheetClass,
   recolorAtlasPixels,
@@ -23,30 +28,49 @@ const URLS: Record<SheetClass, string> = {
   cutter: cutterSheetUrl,
 };
 
-const rawImages: Partial<Record<SheetClass, HTMLImageElement>> = {};
+const WALK_URLS: Partial<Record<SheetClass, string>> = {
+  rat: ratWalkSheetUrl,
+  hulk: hulkWalkSheetUrl,
+  runner: runnerRunSheetUrl,
+  cutter: cutterWalkSheetUrl,
+};
+
+const rawImages: Record<string, HTMLImageElement> = {};
 const atlasCache = new Map<string, HTMLCanvasElement>();
 
-function ensureLoaded(cls: SheetClass): HTMLImageElement | null {
+function ensureLoaded(cls: SheetClass, kind: SheetAtlasKind = "main"): HTMLImageElement | null {
   if (typeof Image === "undefined") return null;
-  let img = rawImages[cls];
+  const useKind: SheetAtlasKind = kind === "walk" && WALK_URLS[cls] ? "walk" : "main";
+  const url = useKind === "walk" ? WALK_URLS[cls]! : URLS[cls];
+  const imgKey = `${cls}:${useKind}`;
+  let img = rawImages[imgKey];
   if (!img) {
     img = new Image();
-    img.src = URLS[cls];
-    rawImages[cls] = img;
+    img.src = url;
+    rawImages[imgKey] = img;
   }
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
 
-// Предзагружаем все 4 листа сразу при старте приложения
+// Предзагружаем все листы сразу при старте приложения
 if (typeof Image !== "undefined") {
-  for (const cls of Object.keys(URLS) as SheetClass[]) ensureLoaded(cls);
+  for (const cls of Object.keys(URLS) as SheetClass[]) {
+    ensureLoaded(cls, "main");
+    if (WALK_URLS[cls]) ensureLoaded(cls, "walk");
+  }
 }
 
-function getAtlasCanvas(cls: SheetClass, variant: number, flash: boolean): HTMLCanvasElement | null {
-  const img = ensureLoaded(cls);
+function getAtlasCanvas(
+  cls: SheetClass,
+  variant: number,
+  flash: boolean,
+  kind: SheetAtlasKind = "main"
+): HTMLCanvasElement | null {
+  const useKind: SheetAtlasKind = kind === "walk" && WALK_URLS[cls] ? "walk" : "main";
+  const img = ensureLoaded(cls, useKind);
   if (!img) return null;
   const v = ((variant | 0) % 4 + 4) % 4;
-  const key = `${cls}_${v}_${flash ? 1 : 0}`;
+  const key = `${cls}_${useKind}_${v}_${flash ? 1 : 0}`;
   const cached = atlasCache.get(key);
   if (cached) return cached;
 
@@ -75,10 +99,10 @@ export function drawSheetUnit(
   t: number
 ): boolean {
   if (!u || u.team !== 0 || !isSheetClass(u.cls)) return false;
-  const atlas = getAtlasCanvas(u.cls, u.variant || 0, (u.flash || 0) > 0);
+  const { frame, bobY, lungeX, atlasKind } = selectSheetFrame(u, t);
+  const atlas = getAtlasCanvas(u.cls, u.variant || 0, (u.flash || 0) > 0, atlasKind || "main");
   if (!atlas) return false;
 
-  const { frame, bobY, lungeX } = selectSheetFrame(u, t);
   const face = u.face >= 0 ? 1 : -1;
   g.save();
   g.translate(Math.round(sx + lungeX * face), Math.round(sy + 1 + bobY));
@@ -100,7 +124,7 @@ export function drawSheetUnit(
 
 export function drawSheetGhost(g: CanvasRenderingContext2D, gh: any, sx: number, sy: number): boolean {
   if (!gh || !gh.cls || !isSheetClass(gh.cls)) return false;
-  const atlas = getAtlasCanvas(gh.cls, gh.variant || 0, true);
+  const atlas = getAtlasCanvas(gh.cls, gh.variant || 0, true, gh.sheetKind || "main");
   if (!atlas) return false;
 
   const frame = gh.sheetFrame ?? 0;
@@ -131,11 +155,11 @@ export function drawSheetPortrait(
   h: number
 ): boolean {
   if (!u || u.team !== 0 || !isSheetClass(u.cls)) return false;
-  const atlas = getAtlasCanvas(u.cls, u.variant || 0, (u.flash || 0) > 0);
+  const atlas = getAtlasCanvas(u.cls, u.variant || 0, (u.flash || 0) > 0, "main");
   if (!atlas) return false;
 
-  const { frame, bobY } = selectSheetFrame(u, t);
-  const useFrame = frame >= 1 && frame <= 3 ? 0 : frame;
+  const { frame, bobY, atlasKind } = selectSheetFrame(u, t);
+  const useFrame = atlasKind === "walk" || (frame >= 1 && frame <= 3) ? 0 : frame;
   // Крупный план из кадра стойки/действия в карточке 56×80
   const srcW = 68;
   const srcH = 96;

@@ -15,7 +15,7 @@ export const CLASSES: Record<string, ClassDef> = {
     desc: "Быстрый кулачный боец с кибер-кистью. Вскрывает точки в 1.6× быстрее.", lore: "Знает каждую подворотню Scavenger Kingdom. Если замок есть — значит, он уже открыт." },
   hulk: { name: "Громила", tag: "ТАНК", cost: 4, hp: 170, dmg: 22, spd: 40, rate: 0.8, armor: 0.2, crit: 0.1, range: 26, knock: 240, loot: 1, dodge: 0.03, ranged: false, chain: false,
     desc: "Гидравлическая рука и много HP. Медленный, но удар отбрасывает на полквартала.", lore: "Бывший грузчик Fusion. Руку ему «одолжил» пресс-конвейер, а вернуть забыли." },
-  runner: { name: "Раннер", tag: "СТРЕЛОК", cost: 3, hp: 55, dmg: 8, spd: 84, rate: 1.6, armor: 0, crit: 0.15, range: 120, knock: 25, loot: 1, dodge: 0.25, ranged: true, chain: false,
+  runner: { name: "Раннер", tag: "СТРЕЛОК", cost: 3, hp: 55, dmg: 8, spd: 114, rate: 1.6, armor: 0, crit: 0.15, range: 120, knock: 25, loot: 1, dodge: 0.25, ranged: true, chain: false,
     desc: "Курьер с монокль-прицелом и пистолетом. Стреляет издалека, хрупкий, но очень мобильный.", lore: "Таскал данные по ночным линиям. Теперь таскает пули — по той же ставке." },
   cutter: { name: "Резак", tag: "ЦЕПЬ ×3", cost: 5, hp: 110, dmg: 14, spd: 55, rate: 1.2, armor: 0.1, crit: 0.12, range: 34, knock: 110, loot: 1, dodge: 0.08, ranged: false, chain: true, needClinic: 1,
     desc: "Монофиламентный хлыст бьёт сразу по 3 целям. Нужна клиника рипера Lv.1.", lore: "Порты в предплечье, нить в рукояти. Режет кабели, замки и контракты." },
