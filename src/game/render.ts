@@ -495,7 +495,7 @@ function drawProp(g: CanvasRenderingContext2D, o: any, cam: number) {
 function drawEntities(g: CanvasRenderingContext2D, cam: number) {
   const r = G.run, list: [number, number, any][] = [], indoorBars: any[] = [];
   for (const p of r.props) {
-    if (p.kind === "shop" || p.x < cam / K - 95 || p.x > cam / K + 575) continue;
+    if (p.kind === "shop" || p.x < cam / K - 130 || p.x > cam / K + 610) continue;
     list.push([p.y, 0, p]);
   }
   for (const u of r.units) {
@@ -511,7 +511,7 @@ function drawEntities(g: CanvasRenderingContext2D, cam: number) {
     if (it[1] === 0) {
       if (o.kind === "lamp") continue;
       const isSpinner = o.type === "car" && o.model === "spinner" && !o.broken;
-      shadow(g, sxOf(o.x, cam), syOf(o.y), o.type === "car" ? 96 : 26, isSpinner ? "rgba(20,58,72,.52)" : undefined);
+      shadow(g, sxOf(o.x, cam), syOf(o.y), o.type === "car" ? 152 : 26, isSpinner ? "rgba(20,58,72,.52)" : undefined);
     } else {
       shadow(g, sxOf(o.x, cam), syOf(o.y), o.team === 1 && o.type === "exo" ? 40 : o.civ ? 22 : 28);
     }
@@ -532,7 +532,7 @@ function drawEntities(g: CanvasRenderingContext2D, cam: number) {
 
   /* пули-трассеры с огненным хвостом */
   for (const p of r.projs) {
-    const px = sxOf(p.x, cam), py = syOf(p.y) - 24;
+    const px = sxOf(p.x, cam), py = Math.round((p.y - (p.z ?? 24)) * K);
     const dir = p.vx > 0 ? 1 : -1;
     const len = p.heavy ? 12 : 9;
     const h = p.heavy ? 3 : 2;
@@ -723,22 +723,22 @@ function drawLighting(g: CanvasRenderingContext2D, cam: number, r: any) {
       g.restore();
     } else if (p.kind === "obj" && p.type === "car") {
       const cx = sxOf(p.x, cam), cy = syOf(p.y);
-      if (cx < -80 || cx > W + 80) continue;
+      if (cx < -130 || cx > W + 130) continue;
       const col = p.broken ? (p.burnT > 0 ? "rgba(255,150,60," + (0.28 + Math.random() * 0.14) + ")" : null) : "rgba(111,224,230,.24)";
       if (col) {
         g.fillStyle = col;
-        g.fillRect(cx - 46, cy - 2, 92, 4);
-        g.fillRect(cx - 34, cy + 2, 68, 3);
+        g.fillRect(cx - 72, cy - 2, 144, 5);
+        g.fillRect(cx - 56, cy + 3, 112, 3);
       }
       if (!p.broken) {
         g.fillStyle = "rgba(255,240,180,.11)";
-        g.fillRect(p.face > 0 ? cx + 50 : cx - 120, cy - 22, 70, 10);
+        g.fillRect(p.face > 0 ? cx + 82 : cx - 172, cy - 34, 90, 14);
       }
     }
   }
 
   for (const p of r.projs) {
-    const px = sxOf(p.x, cam), py = syOf(p.y) - 24;
+    const px = sxOf(p.x, cam), py = Math.round((p.y - (p.z ?? 24)) * K);
     const rg = g.createRadialGradient(px, py, 1, px, py, 20);
     rg.addColorStop(0, "rgba(255,210,130,.52)");
     rg.addColorStop(1, "rgba(255,210,130,0)");

@@ -40,6 +40,17 @@ export function mergeAll() {
   }
   G.selItem = -1; if (any) { Snd.buy(); toast("Одинаковые предметы объединены"); } else { Snd.bad(); toast("Нет пар для объединения"); }
 }
+export function destroyItem() {
+  const r = G.run;
+  if (!r || G.selItem < 0 || G.selItem >= r.inv.length) return;
+  const it = r.inv[G.selItem];
+  if (!it) return;
+  r.inv[G.selItem] = null;
+  G.selItem = -1;
+  Snd.click();
+  toast("УНИЧТОЖЕНО: " + ITEMS[it.id].name + " Lv." + it.lv);
+  notify();
+}
 export const marketPrice = () => BAL.MARKET + BAL.MARKET_STEP * G.run.market;
 export function buyItem() {
   const r = G.run, p = marketPrice();

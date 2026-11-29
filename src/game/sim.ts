@@ -13,7 +13,7 @@ import {
 import { clamp, mulberry32, pick, rint, rnd } from "./util";
 import { bakeChunk } from "./art/world";
 import { CIV_LOOKS, pickClassLook } from "./art/characters";
-import { isSheetClass } from "./art/sheetLogic";
+import { isSheetClass, muzzleOriginOf } from "./art/sheetLogic";
 import { poseOf } from "./art/poses";
 
 export const hooks: { finishRun: (t: string) => void } = { finishRun: () => {} };
@@ -49,7 +49,7 @@ export function addUnit(cls: string, x: number, y: number) {
   const look = isSheetClass(cls) ? (cls === "cutter" ? "cutter_f0" : `${cls}_m0`) : picked.look;
   const u: any = {
     id: r.uid++, team: 0, cls, look, variant, gender, name: pick(gender === "f" ? NAMES_F : NAMES_M), x, y, kx: 0, ky: 0, face: 1, lvl: 1, xp: 0, eq: { head: null, weapon: null, neck: null, body: null },
-    cmd: "auto", state: "idle", st: 0, atkCd: rnd(0, 0.4), flash: 0, armorT: 0, combatT: 0, dead: false, deadT: 0, downT: 0, anim: rnd(0, 4), moving: false, moveT: 0,
+    cmd: "auto", state: "idle", st: 0, atkCd: rnd(0, 0.4), flash: 0, armorT: 0, combatT: 0, dead: false, deadT: 0, downT: 0, anim: rnd(0, 4), moving: false, moveT: 0, moveSpd: 0,
     busy: false, fleeT: 0, lootP: null, lootShop: null, exitDoorX: null, lootT: 0, focus: null, focusObj: null, cmdProp: null, hitDone: false, atkDur: 0.34, atkT: null, atkSeq: 0,
     stepT: 0, kres: 0, hp: undefined, maxHp: 0,
   };
@@ -103,13 +103,17 @@ function genChunk(i: number) {
     let x = ch.x + 24 + rng() * 212; if (Math.abs(x - (ch.x + 130)) < 24) x += 40;
     r.props.push({ kind: "obj", type: tp, x, y: 151 + rng() * 14, hp: OBJHP[tp], maxHp: OBJHP[tp], broken: false, flash: 0 });
   }
-  if (rng() < 0.48) {
-    const mr = rng();
-    const model = mr < 0.34 ? "spinner" : mr < 0.67 ? "sedan" : "coupe";
-    r.props.push({
-      kind: "obj", type: "car", model, col: Math.floor(rng() * 6),
-      face: rng() < 0.5 ? 1 : -1, x: ch.x + 44 + rng() * 170, y: 188 + rng() * 52, hp: OBJHP.car, maxHp: OBJHP.car, broken: false, flash: 0,
-    });
+  if (rng() < 0.22) {
+    const cx = ch.x + 56 + rng() * 148;
+    const tooClose = r.props.some((p: any) => p.type === "car" && Math.abs(p.x - cx) < 165);
+    if (!tooClose) {
+      const mr = rng();
+      const model = mr < 0.34 ? "spinner" : mr < 0.67 ? "sedan" : "coupe";
+      r.props.push({
+        kind: "obj", type: "car", model, col: Math.floor(rng() * 6),
+        face: rng() < 0.5 ? 1 : -1, x: cx, y: 204 + rng() * 42, hp: OBJHP.car, maxHp: OBJHP.car, broken: false, flash: 0,
+      });
+    }
   }
 }
 export function ensureChunks() {
@@ -234,15 +238,15 @@ function breakObj(o: any, src: any) {
 function explode(x: number, y: number, src: any) {
   const r = G.run; Snd.boom(); G.shake = Math.max(G.shake, 8); G.hitStop = Math.max(G.hitStop, 0.085); G.flash = 0.6; G.flashCol = "#ffc070"; addHeat(0.08);
   alarm(x, y, 340, 3);
-  ring(x, y, 14, "#ffe090", 66, 0.48);
-  ring(x, y, 10, "#e06838", 46, 0.36);
-  starburst(x, y, 20, "#fff0a0", true);
-  addDecal(x, y, "scorch", 44);
-  burst(x, y, 14, 42, ["#fff4c0", "#e0a43a", "#d94a36", "#f0c068", "#6b1f33"], 190, 3, 210, 0.85);
-  for (let i = 0; i < 14; i++) part(x + rnd(-14, 14), y, 8, rnd(-26, 26), rnd(-8, 8), rnd(22, 58), rnd(0.8, 1.6), "#2a2e36", rnd(5, 9), 0, "smoke");
-  for (const e of r.enemies.slice()) if (!e.dead && Math.hypot(e.x - x, (e.y - y) * 1.5) < 62) doDamage(src, e, 45, { knock: 200, dir: e.x >= x ? 1 : -1, noDodge: true });
-  for (const u of r.units.slice()) if (!u.dead && Math.hypot(u.x - x, (u.y - y) * 1.5) < 62) doDamage(null, u, 18, { knock: 160, dir: u.x >= x ? 1 : -1, noDodge: true });
-  for (const c of r.civs) if (!c.dead && Math.hypot(c.x - x, (c.y - y) * 1.5) < 70) { c.state = "down"; c.st = 1.2; c.downT = 0; c.kx += (c.x >= x ? 1 : -1) * 150; c.panic = 4; }
+  ring(x, y, 16, "#ffe090", 78, 0.5);
+  ring(x, y, 12, "#e06838", 56, 0.38);
+  starburst(x, y, 24, "#fff0a0", true);
+  addDecal(x, y, "scorch", 58);
+  burst(x, y, 16, 46, ["#fff4c0", "#e0a43a", "#d94a36", "#f0c068", "#6b1f33"], 205, 3, 210, 0.85);
+  for (let i = 0; i < 16; i++) part(x + rnd(-22, 22), y, 10, rnd(-28, 28), rnd(-8, 8), rnd(22, 58), rnd(0.8, 1.6), "#2a2e36", rnd(5, 9), 0, "smoke");
+  for (const e of r.enemies.slice()) if (!e.dead && Math.hypot(e.x - x, (e.y - y) * 1.5) < 76) doDamage(src, e, 45, { knock: 200, dir: e.x >= x ? 1 : -1, noDodge: true });
+  for (const u of r.units.slice()) if (!u.dead && Math.hypot(u.x - x, (u.y - y) * 1.5) < 76) doDamage(null, u, 18, { knock: 160, dir: u.x >= x ? 1 : -1, noDodge: true });
+  for (const c of r.civs) if (!c.dead && Math.hypot(c.x - x, (c.y - y) * 1.5) < 84) { c.state = "down"; c.st = 1.2; c.downT = 0; c.kx += (c.x >= x ? 1 : -1) * 150; c.panic = 4; }
 }
 function startAttack(u: any, t: any) {
   const s = u.s, buffS = u.team === 0 && G.run.buff ? G.run.buff.spd * 0.5 : 0, rate = s.rate * (1 + buffS);
@@ -254,16 +258,18 @@ function resolveHit(u: any) {
   const r = G.run, s = u.s, t = u.atkT, bd = u.team === 0 && r.buff ? 1 + r.buff.dmg : 1, base = s.dmg * bd;
   if (s.ranged) {
     const isHeavyGun = (u.team === 1 && u.type === "trooper") || (u.team === 0 && u.eqi?.weapon === "smg");
-    const mx = u.x + u.face * 20;
+    const moz = muzzleOriginOf(u);
+    const mx = u.x + u.face * moz.dx;
+    const mz = moz.z;
     r.projs.push({
-      x: mx, y: u.y, px: mx, vx: u.face * 310, team: u.team,
+      x: mx, y: u.y, z: mz, px: mx, vx: u.face * 310, team: u.team,
       dmg: base * rnd(0.9, 1.1), crit: Math.random() < s.crit, knock: s.knock,
       life: (s.range + 55) / 310, owner: u, heavy: isHeavyGun,
     });
     Snd.shoot();
-    muzzleBlast(mx + u.face * 3, u.y, 22, u.face, isHeavyGun);
-    ejectCasing(u.x + u.face * 6, u.y, 24, u.face);
-    burst(mx + u.face * 4, u.y, 22, isHeavyGun ? 6 : 3, ["#fff2b0", "#ff9040"], 60, 1, 80, 0.18);
+    muzzleBlast(mx + u.face * 1, u.y, mz, u.face, isHeavyGun);
+    ejectCasing(mx - u.face * 8, u.y, mz, u.face);
+    burst(mx + u.face * 2, u.y, mz, isHeavyGun ? 6 : 3, ["#fff2b0", "#ff9040"], 60, 1, 80, 0.18);
     alarm(u.x, u.y, 230, 1.6);
     return;
   }
@@ -272,7 +278,7 @@ function resolveHit(u: any) {
   slash(u.x + u.face * 15, u.y - 21, u.face, col, !!s.chain || (u.team === 1 && u.type === "exo"));
   if (wpn === "crowbar" || (u.team === 1 && (u.type === "guard" || u.type === "agent"))) Snd.zap();
   if (t && t.kind === "obj") {
-    if (!t.broken && Math.abs(t.x - u.x) <= s.range + (t.type === "car" ? 40 : 12) && Math.abs(t.y - u.y) <= 18) hitObj(t, base * rnd(0.9, 1.1), u);
+    if (!t.broken && Math.abs(t.x - u.x) <= s.range + (t.type === "car" ? 62 : 12) && Math.abs(t.y - u.y) <= 18) hitObj(t, base * rnd(0.9, 1.1), u);
     else Snd.swing();
     return;
   }
@@ -298,7 +304,7 @@ function updateProjs(dt: number) {
       }
     }
     if (p.life > 0 && p.team === 0) for (const o of r.props) {
-      if (o.kind === "obj" && !o.broken && Math.abs(o.x - p.x) < (o.type === "car" ? 38 : 8) + 3 && Math.abs(o.y - p.y) < 9) {
+      if (o.kind === "obj" && !o.broken && Math.abs(o.x - p.x) < (o.type === "car" ? 60 : 8) + 3 && Math.abs(o.y - p.y) < (o.type === "car" ? 13 : 9)) {
         hitObj(o, p.dmg, p.owner); p.life = 0; break;
       }
     }
@@ -313,8 +319,8 @@ function updateProps(dt: number) {
       o.burnT -= dt; o.sm -= dt;
       if (o.sm <= 0) {
         o.sm = 0.09;
-        part(o.x + rnd(-12, 12), o.y, rnd(10, 18), rnd(-6, 6), 0, rnd(16, 34), rnd(0.8, 1.5), pick(["#3a3646", "#2a2e36", "#4a4658"]), rnd(3, 6), 0, "smoke");
-        if (Math.random() < 0.6) part(o.x + rnd(-12, 12), o.y, rnd(10, 15), rnd(-6, 6), 0, rnd(22, 46), rnd(0.28, 0.5), pick(["#ffe080", "#e0a43a", "#c4473a"]), rnd(1.5, 3), 0);
+        part(o.x + rnd(-22, 22), o.y, rnd(12, 22), rnd(-6, 6), 0, rnd(16, 34), rnd(0.8, 1.5), pick(["#3a3646", "#2a2e36", "#4a4658"]), rnd(3, 6), 0, "smoke");
+        if (Math.random() < 0.6) part(o.x + rnd(-22, 22), o.y, rnd(12, 18), rnd(-6, 6), 0, rnd(22, 46), rnd(0.28, 0.5), pick(["#ffe080", "#e0a43a", "#c4473a"]), rnd(1.5, 3), 0);
       }
     }
     if (o.type === "hydrant" && o.sprayT > 0) {
@@ -334,8 +340,8 @@ function steer(u: any, tx: number, ty: number, sp: number, dt: number) {
   if (d < 2.5) return d;
   const m = Math.min(d, sp * dt);
   u.x += (dx / d) * m; u.y += (dy / d) * m * 0.85;
-  if (Math.abs(dx) > 4.5) u.face = dx > 0 ? 1 : -1;
-  if (m > 0.08) { u.moveT = 0.09; u.moving = true; }
+  if (Math.abs(dx) > 1.2) u.face = dx > 0 ? 1 : -1;
+  if (m > 0.08) { u.moveT = 0.09; u.moving = true; u.moveSpd = sp; }
   u.stepT = (u.stepT || 0) - dt;
   if (u.stepT <= 0) {
     u.stepT = 0.25;
@@ -351,7 +357,7 @@ function nearestEnemy(u: any): [any, number] {
 function fight(u: any, t: any, dt: number, sp: number) {
   const s = u.s, isObj = t.kind === "obj"; if (isObj) u.busy = true;
   const ty = !isObj && t.state === "loot" && t.y < 150 ? 150 : t.y;
-  const hw = isObj ? (t.type === "car" ? 38 : 8) : 0, dx = t.x - u.x, dy = ty - u.y, adx = Math.max(0, Math.abs(dx) - hw), ady = Math.abs(dy), dir = dx >= 0 ? 1 : -1;
+  const hw = isObj ? (t.type === "car" ? 60 : 8) : 0, dx = t.x - u.x, dy = ty - u.y, adx = Math.max(0, Math.abs(dx) - hw), ady = Math.abs(dy), dir = dx >= 0 ? 1 : -1;
   if (s.ranged) {
     const want = Math.min(s.range * 0.7, 95); let tx = u.x;
     if (adx > s.range * 0.95) tx = t.x - dir * want; else if (adx < want * 0.45 && !isObj) tx = u.x - dir * 40;
@@ -416,8 +422,22 @@ function finishLoot(u: any) {
 }
 function march(u: any, dt: number, sp: number) {
   const r = G.run, al = aliveUnits(), idx = Math.max(0, al.indexOf(u));
-  const tx = r.front - 10 - (idx >> 1) * 26, ty = 170 + (idx % 3) * 30, d = Math.hypot(tx - u.x, ty - u.y);
-  if (d > 7) steer(u, tx, ty, sp * (1 + Math.min(1, d / 120) * 0.6), dt);
+  const tx = r.front - 10 - (idx >> 1) * 26, ty = 170 + (idx % 3) * 30;
+  const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy);
+  if (dx < 0) {
+    u.face = 1;
+    const pace = dx < -24 ? BAL.MARCH * 0.15 : BAL.MARCH * 0.45;
+    if (Math.abs(dy) > 3 || dx > -24) {
+      steer(u, u.x + 12, ty, Math.min(sp, pace), dt);
+      u.face = 1;
+    }
+    return;
+  }
+  if (d > 2.6) {
+    const marchSp = d > 42 ? sp * (1 + Math.min(1, d / 120) * 0.6) : Math.min(sp, BAL.MARCH + Math.max(0, d - 3) * 1.6);
+    steer(u, tx, ty, marchSp, dt);
+  }
+  if (dx >= -2) u.face = 1;
 }
 function gather(u: any, dt: number, sp: number) {
   const al = aliveUnits().filter((o) => o !== u); if (!al.length) return march(u, dt, sp);
@@ -456,6 +476,7 @@ function physics(a: any, dt: number) {
     a.y = Math.min(150, a.y + 88 * dt);
     a.moveT = 0.08;
     a.moving = true;
+    a.moveSpd = 60;
     if (a.y >= 150) a.exitDoorX = null;
   } else {
     a.y = clamp(a.y, 150, 258);
@@ -466,6 +487,7 @@ function physics(a: any, dt: number) {
 function commonTimers(a: any, dt: number) {
   a.moveT = Math.max(0, (a.moveT || 0) - dt);
   a.moving = a.moveT > 0;
+  if (!a.moving) a.moveSpd = 0;
   a.busy = false; a.anim += dt; a.flash = Math.max(0, a.flash - dt); a.atkCd -= dt; a.armorT -= dt; a.combatT -= dt;
 }
 function runState(a: any, dt: number, think: (a: any, dt: number) => void) {
@@ -508,6 +530,7 @@ function runState(a: any, dt: number, think: (a: any, dt: number) => void) {
           else a.face = prog >= 0.90 ? 1 : -1;
           a.moveT = 0.08;
           a.moving = true;
+          a.moveSpd = Math.min(sp, 60);
         } else {
           a.moveT = 0;
           a.moving = false;
@@ -649,7 +672,7 @@ export function startEnding(type: string) {
 }
 function stepEnding(dt: number) {
   const r = G.run, en = r.ending; en.t += dt;
-  for (const u of r.units) { u.anim += dt; u.flash = Math.max(0, u.flash - dt); if (u.dead) { u.deadT += dt; u.downT += dt; continue; } if (en.type === "escape") { u.state = "idle"; u.x += 140 * dt; u.face = 1; u.moving = true; } }
+  for (const u of r.units) { u.anim += dt; u.flash = Math.max(0, u.flash - dt); if (u.dead) { u.deadT += dt; u.downT += dt; continue; } if (en.type === "escape") { u.state = "idle"; u.x += 140 * dt; u.face = 1; u.moving = true; u.moveSpd = 140; } }
   for (const e of r.enemies) { e.anim += dt; e.flash = Math.max(0, e.flash - dt); if (e.dead) { e.deadT += dt; e.downT += dt; } }
   for (const c of r.civs) { c.anim += dt; }
   if (en.t > (en.type === "arrest" ? 2.4 : 1.7) && !en.done) { en.done = true; hooks.finishRun(en.type); }
@@ -681,7 +704,7 @@ export function demoStep(dt: number) {
   r.units.forEach((u: any, i: number) => {
     u.x = r.camX + 120 + i * 52;
     u.y = 180 + (i % 4) * 18;
-    u.moving = true; u.moveT = 0.2; u.face = 1; u.anim += dt; u.state = "idle";
+    u.moving = true; u.moveT = 0.2; u.moveSpd = 24; u.face = 1; u.anim += dt; u.state = "idle";
   });
   civLogic(dt); updateCivs(dt); updateFx(dt); updateProps(dt);
 }

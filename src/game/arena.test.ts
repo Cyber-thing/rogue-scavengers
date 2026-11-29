@@ -4,14 +4,28 @@ import { getCharMetrics, getPose, POSE_FRAMES, poseOf, SW, SH } from "./art/pose
 import { drawChar, LOOKS, profileOf, CLASS_VARIANTS, CIV_LOOKS } from "./art/characters.ts";
 import { Px } from "./art/px.ts";
 import { BAL } from "./consts.ts";
-import { NAMES_F, NAMES_M } from "./content.ts";
+import { CLASSES, NAMES_F, NAMES_M } from "./content.ts";
 import { getMenuIntroState, MENU_SUBTITLE, MENU_TIMING } from "./menuIntro.ts";
 import { shopForIndoorUnit } from "./shopLogic.ts";
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { BIZ_PLOTS, BIZ_ORDER, describeBizStage, hitTestBizPlot } from "./art/bizStreet.ts";
-import { hasDedicatedWalkSheet, isSheetClass, recolorAtlasPixels, selectSheetFrame, SHEET_CLASSES, SHEET_WALK_FRAMES, walkRateOf } from "./art/sheetLogic.ts";
+import {
+  getSheetGearAnchors,
+  hasDedicatedWalkSheet,
+  isSheetClass,
+  muzzleOriginOf,
+  recolorAtlasPixels,
+  RUNNER_SPRINT_SPD,
+  selectSheetFrame,
+  SHEET_CLASSES,
+  SHEET_WALK_FRAMES,
+  walkRateOf,
+} from "./art/sheetLogic.ts";
+import { propSprite } from "./art/props.ts";
+import { G } from "./state.ts";
+import { destroyItem } from "./economy.ts";
 
 test("character proportions avoid oversized heads across all scales", () => {
   for (const scale of [0.78, 0.94, 1.0, 1.09, 1.14]) {
@@ -189,6 +203,8 @@ test("shopForIndoorUnit keeps looting characters visible inside open shops and c
   const r = { props: [shop] };
   assert.equal(shopForIndoorUnit({ dead: false, x: 315, y: 132, lootShop: shop }, r), shop);
   assert.equal(shopForIndoorUnit({ dead: false, x: 315, y: 134 }, r), shop);
+  assert.equal(shopForIndoorUnit({ dead: false, x: 305, y: 136, lootShop: shop }, r), shop);
+  assert.equal(shopForIndoorUnit({ dead: false, x: 303, y: 137, lootShop: shop }, r), shop);
   assert.equal(shopForIndoorUnit({ dead: false, x: 315, y: 148, lootShop: shop }, r), null);
   assert.equal(shopForIndoorUnit({ dead: true, x: 315, y: 132, lootShop: shop }, r), null);
   shop.looted = true;
@@ -258,25 +274,110 @@ test("all four gang fighters walk or run with full 8-frame alternating stride cy
   for (const cls of SHEET_CLASSES) assert.equal(hasDedicatedWalkSheet(cls), true);
   assert.equal(hasDedicatedWalkSheet("guard"), false);
   assert.ok(SHEET_WALK_FRAMES >= 6, "dedicated walk/run cycle must have at least 6 frames");
+  assert.ok(CLASSES.runner.spd >= 110, `runner speed should be >= 110, got ${CLASSES.runner.spd}`);
+  assert.ok(CLASSES.runner.spd > CLASSES.rat.spd && CLASSES.runner.spd > CLASSES.cutter.spd && CLASSES.runner.spd > CLASSES.hulk.spd);
+  assert.ok(walkRateOf("runner") >= 14);
 
   for (const cls of SHEET_CLASSES) {
-    const rate = walkRateOf(cls);
+    const rate = cls === "runner" ? walkRateOf(cls, true) : walkRateOf(cls);
     const visited: number[] = [];
     for (let i = 0; i < SHEET_WALK_FRAMES; i++) {
-      const pose = selectSheetFrame({ cls, state: "idle", moving: true, anim: (i + 0.25) / rate }, 0);
+      const pose = selectSheetFrame({ cls, state: "idle", moving: true, moveSpd: 38, anim: (i + 0.25) / rate }, 0);
       assert.equal(pose.atlasKind, "walk");
       assert.equal(pose.bobY, 0);
       visited.push(pose.frame);
     }
     assert.deepEqual(visited, [0, 1, 2, 3, 4, 5, 6, 7]);
 
-    const lootApproach = selectSheetFrame({ cls, state: "loot", moving: true, anim: 3.25 / rate }, 0);
+    const lootApproach = selectSheetFrame({ cls, state: "loot", moving: true, moveSpd: 38, anim: 3.25 / rate }, 0);
     assert.equal(lootApproach.atlasKind, "walk");
     assert.equal(lootApproach.frame, 3);
 
     const lootWork = selectSheetFrame({ cls, state: "loot", moving: false, id: 1 }, 0);
     assert.equal(lootWork.atlasKind, "main");
     assert.equal(lootWork.frame, 4);
+  }
+
+  // Runner switches cleanly from calm walk (< RUNNER_SPRINT_SPD) to full sprint ("run") at combat speed
+  const sprintRate = walkRateOf("runner", false);
+  const sprintPose = selectSheetFrame({ cls: "runner", state: "idle", moving: true, moveSpd: RUNNER_SPRINT_SPD + 20, anim: 4.25 / sprintRate }, 0);
+  assert.equal(sprintPose.atlasKind, "run");
+  assert.equal(sprintPose.frame, 4);
+});
+
+test("rat, hulk, and cutter use dedicated SMG shooting animations and elevated gun-barrel muzzles", () => {
+  for (const cls of ["rat", "hulk", "cutter"] as const) {
+    const aim = selectSheetFrame({ cls, state: "attack", st: 0.03, atkDur: 0.4, eqi: { weapon: "smg" } }, 0);
+    const fire = selectSheetFrame({ cls, state: "attack", st: 0.22, atkDur: 0.4, eqi: { weapon: "smg" } }, 0);
+    assert.equal(aim.atlasKind, "shoot");
+    assert.equal(aim.frame, 0);
+    assert.equal(fire.atlasKind, "shoot");
+    assert.equal(fire.frame, 1);
+    assert.ok(fire.lungeX < 0);
+
+    const melee = selectSheetFrame({ cls, state: "attack", st: 0.22, atkDur: 0.4, eqi: { weapon: null } }, 0);
+    assert.equal(melee.atlasKind, "main");
+    assert.equal(melee.frame, 5);
+
+    const moz = muzzleOriginOf({ team: 0, cls });
+    assert.ok(moz.z >= 40, `${cls} SMG muzzle height must align with weapon barrel (>= 40), got ${moz.z}`);
+    assert.ok(moz.dx >= 26, `${cls} SMG muzzle horizontal reach must align with gun tip, got ${moz.dx}`);
+  }
+  const runMoz = muzzleOriginOf({ team: 0, cls: "runner" });
+  assert.ok(runMoz.z >= 44 && runMoz.dx >= 30, `runner muzzle must align with pistol barrel, got ${JSON.stringify(runMoz)}`);
+});
+
+test("gear anchors track upright frames cleanly and skip knockdown frame", () => {
+  for (const cls of SHEET_CLASSES) {
+    const idleA = getSheetGearAnchors(cls, "main", 0);
+    assert.equal(idleA.skipGear, false);
+    assert.ok(idleA.eyeY > idleA.topY && idleA.chestY > idleA.neckY);
+    const kd = getSheetGearAnchors(cls, "main", 7);
+    assert.equal(kd.skipGear, true);
+  }
+  assert.equal(getSheetGearAnchors("rat", "shoot", 1).skipSmg, true);
+  assert.equal(getSheetGearAnchors("rat", "main", 0).skipSmg, false);
+});
+
+test("enlarged cars exceed 165px width and destroyItem removes selected backpack slot", () => {
+  const prevDoc = (globalThis as any).document;
+  (globalThis as any).document = {
+    createElement: () => ({
+      width: 0,
+      height: 0,
+      getContext: () => ({
+        fillRect() {},
+        clearRect() {},
+        createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+        putImageData() {},
+        translate() {},
+        scale() {},
+        drawImage() {},
+      }),
+    }),
+  };
+  try {
+    for (const model of ["spinner", "sedan", "coupe"]) {
+      const spr = propSprite({ type: "car", model, col: 0, face: 1, broken: false });
+      assert.ok(spr.width >= 165, `car ${model} width should be >= 165px, got ${spr.width}`);
+      assert.ok(spr.height >= 72, `car ${model} height should be >= 72px, got ${spr.height}`);
+    }
+  } finally {
+    (globalThis as any).document = prevDoc;
+  }
+
+  const prevRun = G.run;
+  const prevSel = G.selItem;
+  try {
+    G.run = { inv: [{ id: "helm", lv: 1 }, { id: "smg", lv: 2 }, null, null, null, null] };
+    G.selItem = 1;
+    destroyItem();
+    assert.equal(G.selItem, -1);
+    assert.deepEqual(G.run.inv[0], { id: "helm", lv: 1 });
+    assert.equal(G.run.inv[1], null);
+  } finally {
+    G.run = prevRun;
+    G.selItem = prevSel;
   }
 });
 
@@ -286,8 +387,12 @@ test("all character PNG sheets and procedural sprites have binary opaque alpha w
   assert.ok(
     files.includes("rat_walk.png") &&
       files.includes("hulk_walk.png") &&
+      files.includes("runner_walk.png") &&
       files.includes("runner_run.png") &&
-      files.includes("cutter_walk.png")
+      files.includes("cutter_walk.png") &&
+      files.includes("rat_shoot.png") &&
+      files.includes("hulk_shoot.png") &&
+      files.includes("cutter_shoot.png")
   );
 
   for (const f of files) {
@@ -363,3 +468,55 @@ test("all character PNG sheets and procedural sprites have binary opaque alpha w
     }
   }
 });
+
+test("march formation always faces forward and hulk/cutter walk hand stays on the near arm", async () => {
+  const { newRun, addUnit, stepRun } = await import("./sim");
+  const prevRun = G.run;
+  const prevDoc = (globalThis as any).document;
+  (globalThis as any).document = {
+    createElement: () => ({
+      width: 0,
+      height: 0,
+      getContext: () =>
+        new Proxy(
+          {
+            createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+            createLinearGradient: () => ({ addColorStop() {} }),
+            createRadialGradient: () => ({ addColorStop() {} }),
+            measureText: () => ({ width: 20 }),
+          },
+          { get: (t: any, p: string) => (p in t ? t[p] : () => {}) }
+        ),
+    }),
+  };
+  try {
+    const r = newRun(false);
+    r.props = [];
+    const rat = r.units[0];
+    const hulk = addUnit("hulk", 104, 170);
+    const runner = addUnit("runner", 96, 200);
+    const cutter = addUnit("cutter", 72, 230);
+    // Имитируем бойца, оставшегося лицом влево чуть впереди своей позиции в строю
+    rat.x = 102;
+    rat.face = -1;
+    hulk.face = -1;
+    runner.face = -1;
+    cutter.face = -1;
+    for (let i = 0; i < 60; i++) stepRun(1 / 60);
+    for (const u of [rat, hulk, runner, cutter]) {
+      assert.equal(u.face, 1, `${u.cls} should face forward (+1) during formation march, got ${u.face}`);
+    }
+  } finally {
+    G.run = prevRun;
+    (globalThis as any).document = prevDoc;
+  }
+
+  // На кадрах 4-7 у Громилы и Резака ближняя рука уходит к бедру/назад (handX < 68), а не перескакивает на дальнюю (x > 85)
+  for (const fr of [4, 5, 6, 7]) {
+    const h = getSheetGearAnchors("hulk", "walk", fr);
+    assert.ok(h.handX < 65, `hulk walk frame ${fr} must track near steel arm (<65), got ${h.handX}`);
+    const c = getSheetGearAnchors("cutter", "walk", fr);
+    assert.ok(c.handX < 68, `cutter walk frame ${fr} must track near right arm (<68), got ${c.handX}`);
+  }
+});
+

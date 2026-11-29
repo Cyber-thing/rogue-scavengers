@@ -197,47 +197,96 @@ export function propSprite(o: any): HTMLCanvasElement {
       p.rect(12, 60, 5, 2, "#d9a23a");
     });
   } else if (o.model === "spinner") {
-    // Киберпанк ховер-спиннер (вдохновлено image_1a735488)
-    const cc = b ? ["#2c2832", "#3e3846"] : ["#9a844c", "#ba9e5c"], win = b ? "#0d0b14" : "#3a627a";
-    c = sprite(120, 52, (p) => {
-      // Основной клиновидный корпус
-      p.paint(polyM([[4, 24], [18, 18], [94, 18], [114, 26], [112, 34], [6, 34]]), ramp(cc[0]), { spec: true });
-      // Кабина / обтекатель
-      p.paint(polyM([[28, 18], [40, 8], [78, 8], [92, 18]]), ramp(cc[1]));
-      p.paint(polyM([[36, 17], [44, 10], [74, 10], [84, 17]]), ramp(win), { rim: false });
-      if (!b) p.line(42, 11, 46, 16, "#b8ecff", 1);
-      // Грави-турбины вместо колёс
-      for (const wx of [22, 90]) {
-        p.paint(ellM(wx, 32, 10, 7), ramp("#1e242c"));
-        p.paint(ellM(wx, 32, 6, 4), ramp("#36424e"));
-        if (!b) p.rect(wx - 4, 37, 8, 2, "#6fe0e6");
+    // Киберпанк ховер-спиннер увеличенного масштаба (184×78)
+    const cc = b ? ["#2c2832", "#3e3846"] : ["#9a844c", "#ba9e5c"], win = b ? "#0d0b14" : "#38647e";
+    c = sprite(184, 78, (p) => {
+      // Нижняя бронеюбка и клиновидный корпус
+      p.paint(polyM([[6, 39], [28, 28], [142, 28], [176, 40], [174, 54], [10, 54]]), ramp(cc[0]), { spec: true });
+      p.paint(polyM([[10, 48], [174, 48], [170, 56], [14, 56]]), ramp("#1b212a"));
+      // Кабина / фонарь пилота
+      p.paint(polyM([[42, 28], [62, 11], [120, 11], [144, 28]]), ramp(cc[1]), { spec: true });
+      p.paint(polyM([[54, 27], [68, 14], [116, 14], [132, 27]]), ramp(win), { rim: false });
+      p.rect(89, 14, 3, 13, b ? "#181620" : "#1c2834");
+      if (!b) {
+        p.line(64, 16, 72, 25, "#c4f0ff", 1);
+        p.line(96, 16, 102, 25, "#94dcf2", 1);
+      } else {
+        p.line(62, 16, 78, 25, "#607080", 1);
+        p.line(108, 15, 118, 24, "#607080", 1);
       }
-      // Боковые воздухозаборники и пулевые отверстия на разбитой машине
-      p.rect(14, 25, 86, 1, darken(cc[0], 0.55));
-      p.rect(6, 25, 6, 3, b ? "#3a2a20" : "#d94a3a");
-      p.rect(106, 25, 8, 3, b ? "#3a2a20" : "#fff0b0");
-      if (!b) p.rect(34, 35, 44, 2, "#6fe0e6cc");
-      if (b) { p.rect(42, 22, 8, 4, "#5a3a2a"); p.rect(72, 24, 10, 3, "#5a3a2a"); }
+      // Боковые воздухозаборники и линии панелей
+      p.rect(20, 38, 136, 2, darken(cc[0], 0.56));
+      p.rect(76, 30, 2, 18, darken(cc[0], 0.52));
+      p.rect(122, 31, 2, 17, darken(cc[0], 0.52));
+      p.paint(rectM(56, 33, 16, 4), ramp("#242b34"));
+      p.paint(rectM(140, 34, 18, 3), ramp("#242b34"));
+      // Массивные грави-турбины вместо колёс
+      for (const wx of [34, 140]) {
+        p.paint(ellM(wx, 52, 16, 11), ramp("#1a2028"), { spec: true });
+        p.paint(ellM(wx, 52, 10, 6.5), ramp("#36424e"));
+        p.paint(ellM(wx, 52, 5, 3.5), ramp("#566676"), { rim: false });
+        if (!b) p.rect(wx - 7, 61, 14, 3, "#6fe0e6");
+      }
+      // Задний габарит / передняя фара + антиграв-подсветка
+      p.rect(8, 39, 9, 5, b ? "#3a2a20" : "#d94a3a");
+      p.rect(164, 39, 11, 5, b ? "#3a2a20" : "#fff0b0");
+      if (!b) p.rect(54, 56, 68, 3, "#6fe0e6cc");
+      if (b) {
+        p.rect(64, 33, 14, 6, "#5a3a2a");
+        p.rect(104, 36, 16, 5, "#422a20");
+        p.dot(72, 31, "#181a20");
+      }
     }, o.face < 0);
   } else {
-    const cc = b ? ["#2e2a34", "#3e3a46"] : CARS[o.col], win = b ? "#0e0c18" : "#3a5c76";
-    c = sprite(114, 52, (p) => {
-      p.paint(polyM([[4, 22], [14, 18], [98, 17], [110, 24], [110, 35], [4, 35]]), ramp(cc[0]), { spec: true });
-      if (o.model === "sedan") p.paint(polyM([[22, 18], [32, 6], [78, 6], [92, 18]]), ramp(cc[0]));
-      else p.paint(polyM([[30, 18], [40, 7], [70, 7], [88, 18]]), ramp(cc[0]));
-      const wl = o.model === "sedan" ? 34 : 42;
-      p.paint(polyM([[wl - 3, 17], [wl + 4, 9], [wl + 20, 9], [wl + 20, 17]]), ramp(win), { rim: false });
-      p.paint(polyM([[wl + 23, 17], [wl + 23, 9], [wl + 38, 9], [wl + 46, 17]]), ramp(win), { rim: false });
-      p.rect(wl - 1, 10, 2, 7, b ? "#1c1a22" : "#a8d4ec");
-      p.rect(8, 28, 98, 1, darken(cc[0], 0.5));
-      p.rect(2, 24, 5, 4, b ? "#3a2a20" : "#b84438"); p.rect(105, 22, 6, 4, b ? "#3a2a20" : "#fff0b0");
-      p.rect(24, 22, 6, 1, darken(cc[0], 0.5)); p.rect(60, 21, 1, 13, darken(cc[0], 0.5));
-      if (!b) p.rect(14, 36, 84, 2, "#6fe0e6aa");
-      if (b) { p.rect(32, 24, 10, 4, "#5a3a2a"); p.rect(70, 25, 8, 3, "#5a3a2a"); }
-      for (const wx of [14, 82]) {
-        p.paint(ellM(wx + 9, 36, 10, 10), ramp("#1a1c22"));
-        p.paint(ellM(wx + 9, 36, 5.5, 5.5), ramp("#6a727e"));
-        p.dot(wx + 9, 36, "#c8d0d8");
+    const isSedan = o.model === "sedan";
+    const w = isSedan ? 176 : 168;
+    const h = isSedan ? 78 : 74;
+    const cc = b ? ["#2e2a34", "#3e3a46"] : CARS[o.col], win = b ? "#0e0c18" : "#3a5e78";
+    c = sprite(w, h, (p) => {
+      const bodyTopY = isSedan ? 28 : 27;
+      const bodyBotY = isSedan ? 55 : 53;
+      // Базовый кузов с бамперами и поясной линией
+      p.paint(polyM([[6, bodyTopY + 5], [22, bodyTopY], [w - 22, bodyTopY - 1], [w - 6, bodyTopY + 8], [w - 6, bodyBotY], [6, bodyBotY]]), ramp(cc[0]), { spec: true });
+      p.paint(polyM([[6, bodyBotY - 6], [w - 6, bodyBotY - 6], [w - 8, bodyBotY + 1], [8, bodyBotY + 1]]), ramp("#1b2028"));
+      // Крыша / стойки и остекление
+      if (isSedan) {
+        p.paint(polyM([[34, bodyTopY], [50, 9], [122, 9], [142, bodyTopY]]), ramp(cc[1]), { spec: true });
+        p.paint(polyM([[44, bodyTopY - 1], [56, 13], [84, 13], [84, bodyTopY - 1]]), ramp(win), { rim: false });
+        p.paint(polyM([[89, bodyTopY - 1], [89, 13], [118, 13], [134, bodyTopY - 1]]), ramp(win), { rim: false });
+        p.rect(84, 12, 5, 16, darken(cc[0], 0.52));
+        if (!b) { p.line(54, 15, 60, 26, "#b8e4fa", 1); p.line(96, 15, 102, 26, "#9ad4f0", 1); }
+      } else {
+        // Купе: обтекаемый силуэт фастбэка + задний спойлер
+        p.paint(polyM([[10, bodyTopY + 1], [16, 20], [26, 20], [22, bodyTopY + 1]]), ramp(cc[1]));
+        p.paint(polyM([[42, bodyTopY], [58, 11], [108, 11], [132, bodyTopY]]), ramp(cc[1]), { spec: true });
+        p.paint(polyM([[52, bodyTopY - 1], [63, 14], [83, 14], [83, bodyTopY - 1]]), ramp(win), { rim: false });
+        p.paint(polyM([[87, bodyTopY - 1], [87, 14], [106, 14], [124, bodyTopY - 1]]), ramp(win), { rim: false });
+        p.rect(83, 13, 4, 14, darken(cc[0], 0.52));
+        if (!b) { p.line(62, 16, 68, 25, "#b8e4fa", 1); p.line(94, 16, 100, 25, "#9ad4f0", 1); }
+      }
+      if (b) {
+        p.line(56, 15, 76, 25, "#606c7a", 1);
+        p.line(102, 15, 116, 25, "#606c7a", 1);
+      }
+      // Дверные швы, ручки, молдинг и фары
+      p.rect(12, bodyTopY + 14, w - 24, 2, darken(cc[0], 0.52));
+      p.rect(Math.round(w * 0.52), bodyTopY + 2, 2, bodyBotY - bodyTopY - 7, darken(cc[0], 0.54));
+      p.rect(Math.round(w * 0.34), bodyTopY + 7, 8, 2, "#1c222c");
+      p.rect(Math.round(w * 0.60), bodyTopY + 7, 8, 2, "#1c222c");
+      p.rect(4, bodyTopY + 8, 7, 6, b ? "#3a2a20" : "#c84438");
+      p.rect(w - 11, bodyTopY + 6, 8, 6, b ? "#3a2a20" : "#fff0b0");
+      if (!b) p.rect(24, bodyBotY + 1, w - 48, 2, "#6fe0e699");
+      if (b) {
+        p.rect(48, bodyTopY + 8, 16, 6, "#5a3a2a");
+        p.rect(108, bodyTopY + 10, 14, 5, "#442a20");
+      }
+      // Колёсные арки и крупные 16-битные колёса
+      const wheelY = bodyBotY + 3;
+      for (const wx of [36, w - 38]) {
+        p.paint(ellM(wx, wheelY, 15, 15), ramp("#171a20"), { spec: true });
+        p.paint(ellM(wx, wheelY, 8.5, 8.5), ramp("#66707e"));
+        p.paint(ellM(wx, wheelY, 3.5, 3.5), ramp("#a8b4c2"), { rim: false });
+        p.dot(wx, wheelY, "#d8e2ec");
       }
     }, o.face < 0);
   }

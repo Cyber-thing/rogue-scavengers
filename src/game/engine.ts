@@ -53,7 +53,7 @@ export function arenaMouse(e: MouseEvent, cv: HTMLCanvasElement) {
   const en = pickF(r.enemies); if (en) { sel.focus = en; sel.cmd = "attack"; addText(en.x, en.y - 70, "ЦЕЛЬ", "#d9605a", 1); Snd.click(); notify(); return; }
   for (const o of r.props) {
     if (o.kind !== "obj" || o.broken) continue; const car = o.type === "car";
-    if (Math.abs(wx - o.x) <= (car ? 42 : 13) && wy >= o.y - (car ? 34 : 50) && wy <= o.y + 5) { sel.focusObj = o; sel.focus = null; sel.cmd = "auto"; addText(o.x, o.y - 50, "СЛОМАТЬ?", "#e0a43a", 1); Snd.click(); return; }
+    if (Math.abs(wx - o.x) <= (car ? 66 : 13) && wy >= o.y - (car ? 52 : 50) && wy <= o.y + 5) { sel.focusObj = o; sel.focus = null; sel.cmd = "auto"; addText(o.x, o.y - 56, "СЛОМАТЬ?", "#e0a43a", 1); Snd.click(); return; }
   }
   for (const p of r.props) {
     if (p.kind !== "shop" || p.looted) continue;

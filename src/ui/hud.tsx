@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { BAL, DL, H, W } from "../game/consts";
 import { CLASSES, ITEMS, SLOTS, SLOTNAME, itemDesc } from "../game/content";
 import { aliveUnits, G as gameState, meta, starsNow } from "../game/state";
-import { Casino, buyItem, closeModal, invClick, marketPrice, mergeAll, onEscape, openModal, selectUnit, setCmd, spin, spinCost, toggleSound, togglePause, toggleSpeed, unequip, useMed, useStim } from "../game/economy";
+import { Casino, buyItem, closeModal, destroyItem, invClick, marketPrice, mergeAll, onEscape, openModal, selectUnit, setCmd, spin, spinCost, toggleSound, togglePause, toggleSpeed, unequip, useMed, useStim } from "../game/economy";
 import { arenaMouse, setArena, setSlot } from "../game/engine";
 import { iconURL } from "../game/art/props";
 import { getSprite, OX, OY } from "../game/art/characters";
@@ -49,7 +49,7 @@ export function TopBar() {
       <Btn variant="amber" disabled={!run} onClick={() => openModal("hire")}>+ Нанять</Btn>
       <Btn onClick={() => openModal("biz")}>Бизнесы</Btn>
       <Btn disabled={!run} on={G.speed === 2} onClick={toggleSpeed}>{G.speed}x</Btn>
-      <Btn disabled={!run} onClick={togglePause}>{G.paused ? "Продолжить" : "Пауза"}</Btn>
+      <Btn variant={G.paused ? "green" : undefined} disabled={!run} onClick={togglePause}>{G.paused ? "Продолжить" : "Пауза"}</Btn>
       <Btn onClick={toggleSound}>Звук: {meta.sound ? "вкл" : "выкл"}</Btn>
       <Btn variant="red" disabled={!run || !!r.ending} onClick={onEscape}>{G.escArm > 0 ? "Точно? Жми ещё!" : "Уйти с добычей"}</Btn>
     </header>
@@ -119,7 +119,8 @@ export function Sidebar() {
         <div className="note min-h-[30px]">
           {si ? <><b className="text-[#e8c25a]">{ITEMS[si.id].name} Lv.{si.lv}</b>: {itemDesc(si.id, si.lv)}. <i className="not-italic text-[#7d8a96]">{ITEMS[si.id].lore}</i></> : "Выбери предмет, затем кликни на бойца. Одинаковые — сливаются."}
         </div>
-        <div className="row"><Btn small grow disabled={!run} onClick={mergeAll}>Слить пары</Btn><Btn small grow variant="amber" disabled={!run} onClick={buyItem}>Чёрный рынок {DL}{marketPrice()}</Btn></div>
+        <div className="row"><Btn small grow disabled={!run} onClick={mergeAll}>Слить пары</Btn><Btn small grow variant="red" disabled={!run || !si} onClick={destroyItem}>Уничтожить</Btn></div>
+        <div className="row"><Btn small grow variant="amber" disabled={!run} onClick={buyItem}>Чёрный рынок {DL}{marketPrice()}</Btn></div>
         <div className="row"><Btn small grow disabled={!run} onClick={useMed}>Мед-пак {DL}{BAL.MED}</Btn><Btn small grow disabled={!run} onClick={useStim}>{r.buff ? `Стим ${Math.ceil(r.buff.t)}с` : `Боевой стим ${DL}${BAL.STIM}`}</Btn></div>
       </Panel>
 
