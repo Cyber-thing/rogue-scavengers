@@ -113,6 +113,8 @@ export function muzzleOriginOf(u: any): { dx: number; z: number } {
   return { dx: 20, z: 24 };
 }
 
+import { getFrameGearSpec } from "./sheetGear";
+
 export interface SheetGearAnchors {
   topY: number;
   headCx: number;
@@ -134,104 +136,32 @@ export interface SheetGearAnchors {
   skipSmg: boolean;
 }
 
-/* Опорные точки, измеренные по PNG-атласам (клетка 148×112):
-   [topY, headCx] — запасные значения (в игре голова определяется по пикселям спрайта). */
-type RawFrameAnchor = readonly [number, number];
-const HEAD_TABLES: Record<SheetClass, Record<SheetAtlasKind, readonly RawFrameAnchor[]>> = {
-  rat: {
-    main: [[27, 75], [27, 75], [26, 75], [27, 75], [40, 80], [29, 84], [27, 62], [75, 62]],
-    walk: [[27, 76], [28, 76], [29, 77], [28, 76], [27, 76], [28, 76], [28, 77], [28, 76]],
-    run: [[27, 76]],
-    shoot: [[28, 72], [28, 70]],
-  },
-  hulk: {
-    main: [[17, 82], [17, 82], [17, 82], [17, 82], [21, 83], [18, 97], [13, 69], [68, 67]],
-    walk: [[17, 80], [18, 79], [21, 79], [22, 80], [17, 80], [17, 80], [17, 79], [18, 80]],
-    run: [[17, 80]],
-    shoot: [[17, 75], [17, 74]],
-  },
-  runner: {
-    main: [[27, 79], [25, 82], [25, 84], [25, 82], [29, 82], [24, 84], [25, 86], [74, 88]],
-    walk: [[27, 79], [29, 79], [26, 80], [25, 80], [24, 80], [23, 80], [24, 80], [26, 80]],
-    run: [[27, 82], [27, 82], [22, 82], [27, 82], [27, 80], [27, 80], [22, 80], [27, 80]],
-    shoot: [[24, 84]],
-  },
-  cutter: {
-    main: [[27, 73], [26, 73], [26, 73], [27, 74], [37, 80], [33, 88], [31, 62], [72, 85]],
-    walk: [[27, 74], [26, 74], [27, 74], [26, 74], [27, 74], [27, 74], [27, 74], [26, 74]],
-    run: [[27, 74]],
-    shoot: [[33, 70], [33, 69]],
-  },
-};
-
-/* Кисть для оружия: [x, y, угол] на каждый кадр (проверено по кадрам вручную) */
-type Hand = readonly [number, number, number];
-const HAND_TABLES: Record<SheetClass, Record<SheetAtlasKind, readonly Hand[]>> = {
-  rat: {
-    main: [[89, 47, -72], [91, 60, 30], [92, 60, 30], [91, 60, 30], [92, 80, -40], [110, 48, -12], [90, 60, 50], [109, 88, 0]],
-    walk: [[93, 68, 45], [91, 55, -40], [93, 54, -40], [92, 69, 45], [91, 69, 45], [96, 55, -40], [94, 52, -40], [89, 69, 45]],
-    run: [[91, 66, 30]],
-    shoot: [[114, 47, 0], [112, 47, 0]],
-  },
-  hulk: {
-    main: [[103, 45, -72], [100, 62, 30], [101, 63, 30], [104, 62, 30], [99, 56, -65], [121, 41, -18], [102, 65, 60], [113, 86, 0]],
-    walk: [[100, 66, 40], [87, 58, -8], [94, 57, -8], [100, 70, 40], [102, 66, 40], [102, 66, 40], [100, 45, -72], [98, 68, 40]],
-    run: [[100, 66, 40]],
-    shoot: [[125, 39, 0], [123, 39, 0]],
-  },
-  runner: {
-    main: [[92, 66, 20], [91, 56, -10], [92, 56, -10], [92, 56, -10], [92, 55, -5], [94, 42, 0], [80, 66, 60], [109, 86, 0]],
-    walk: [[93, 67, 25], [95, 68, 25], [94, 67, 25], [91, 67, 25], [87, 64, 25], [88, 65, 25], [89, 65, 25], [91, 67, 25]],
-    run: [[98, 55, -55], [98, 56, -55], [98, 51, -55], [99, 56, -55], [90, 67, 40], [96, 57, -55], [97, 46, -60], [97, 47, -60]],
-    shoot: [[125, 43, 0]],
-  },
-  cutter: {
-    main: [[90, 64, 72], [90, 64, 60], [90, 64, 60], [90, 64, 60], [84, 74, -25], [101, 49, -22], [93, 57, 35], [113, 89, 0]],
-    walk: [[82, 62, 25], [83, 60, 25], [85, 59, 25], [85, 59, 25], [88, 69, 62], [90, 68, 62], [91, 66, 62], [89, 66, 62]],
-    run: [[88, 69, 62]],
-    shoot: [[105, 49, 0], [107, 49, 0]],
-  },
-};
-
-/* Смещения от макушки: глаза, центр груди, бедро (по классам) */
-const BODY_OFF: Record<SheetClass, { eye: number; chest: number; hip: number; hipDx: number; chestDx: number; helmDy: number }> = {
-  rat: { eye: 12, chest: 22, hip: 43, hipDx: -7, chestDx: 0, helmDy: -2 },
-  hulk: { eye: 11, chest: 26, hip: 52, hipDx: -7, chestDx: 0, helmDy: 0 },
-  runner: { eye: 10, chest: 24, hip: 45, hipDx: -8, chestDx: 0, helmDy: 0 },
-  cutter: { eye: 12, chest: 24, hip: 44, hipDx: -3, chestDx: 5, helmDy: -3 },
-};
-
 export function getSheetGearAnchors(
   cls: SheetClass,
   atlasKind: SheetAtlasKind,
   frame: number,
   detected?: { topY: number; headCx: number } | null
 ): SheetGearAnchors {
-  const kind = HEAD_TABLES[cls][atlasKind] ? atlasKind : "main";
-  const hl = HEAD_TABLES[cls][kind];
-  const idx = Math.max(0, Math.min(hl.length - 1, frame | 0));
-  const hands = HAND_TABLES[cls][kind];
-  const [handX, handY, handAng] = hands[Math.max(0, Math.min(hands.length - 1, frame | 0))];
-  const topY = detected ? detected.topY : hl[idx][0];
-  const headCx = detected ? detected.headCx : hl[idx][1];
-  const off = BODY_OFF[cls];
+  const s = getFrameGearSpec(cls, atlasKind, frame);
   const isHulk = cls === "hulk";
-  const chestCx = headCx - 3 + off.chestDx;
+  const topY = detected ? detected.topY : s.topY;
+  const headCx = detected ? detected.headCx : s.headCx;
+  const eyeDy = s.eyeY - s.topY;
   return {
     topY,
     headCx,
-    eyeY: topY + off.eye,
+    eyeY: topY + eyeDy,
     neckY: topY + (isHulk ? 15 : 13),
-    chestCx,
-    chestY: topY + off.chest,
-    hipX: headCx + off.hipDx - 1,
-    hipY: topY + off.hip,
-    helmDy: off.helmDy,
-    handX,
-    handY,
-    handAng,
-    skipGear: atlasKind === "main" && idx === 7,
-    skipSmg: atlasKind === "shoot" || (cls === "runner" && atlasKind === "main" && idx === 5),
+    chestCx: s.chestX,
+    chestY: s.chestY,
+    hipX: s.hipX,
+    hipY: s.hipY,
+    helmDy: 0,
+    handX: s.handX,
+    handY: s.handY,
+    handAng: s.handAng,
+    skipGear: !!s.skipGear,
+    skipSmg: atlasKind === "shoot" || (cls === "runner" && atlasKind === "main" && (frame | 0) === 5),
   };
 }
 

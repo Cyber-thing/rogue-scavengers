@@ -23,6 +23,7 @@ import {
   SHEET_WALK_FRAMES,
   walkRateOf,
 } from "./art/sheetLogic.ts";
+import { applySheetEquipment } from "./art/sheetGear.ts";
 import { propSprite } from "./art/props.ts";
 import { G } from "./state.ts";
 import { destroyItem } from "./economy.ts";
@@ -511,19 +512,204 @@ test("march formation always faces forward and hulk/cutter walk hand stays on th
     (globalThis as any).document = prevDoc;
   }
 
-  // Оружие всегда в видимой передней кисти (а не «висит» у бедра), угол задан в каждом кадре
+  // Оружие всегда в анатомически одной ведущей руке без перескакивания на противоположное плечо при ходьбе
   for (const cls of SHEET_CLASSES) {
     for (const kind of ["main", "walk"] as const) {
       for (let fr = 0; fr < 7; fr++) {
         const h = getSheetGearAnchors(cls, kind, fr);
-        assert.ok(h.handX >= 76 && h.handX <= 125, `${cls} ${kind} frame ${fr} hand x out of range: ${h.handX}`);
-        assert.ok(h.handY >= 38 && h.handY <= 92, `${cls} ${kind} frame ${fr} hand y out of range: ${h.handY}`);
+        assert.ok(h.handX >= 54 && h.handX <= 125, `${cls} ${kind} frame ${fr} hand x out of range: ${h.handX}`);
+        assert.ok(h.handY >= 17 && h.handY <= 92, `${cls} ${kind} frame ${fr} hand y out of range: ${h.handY}`);
         assert.ok(h.hipY > h.chestY, `${cls} pouch (hip) must sit below implant (chest)`);
+        // Визор всегда ниже макушки (на уровне глаз, а не на лбу)
+        assert.ok(h.eyeY - h.topY >= 6 && h.eyeY - h.topY <= 14, `${cls} ${kind} fr${fr} eyeY (${h.eyeY}) vs topY (${h.topY}) out of eye line`);
       }
     }
   }
-  // У Резака в стойке оружие смотрит вниз (рука опущена), у Громилы — вверх из кулака
+  // У Резака в стойке оружие смотрит вниз, у Громилы — в ближней ведущей руке, у Крысы — в дальней левой руке (как удар)
   assert.ok(getSheetGearAnchors("cutter", "main", 0).handAng > 45);
-  assert.ok(getSheetGearAnchors("hulk", "main", 0).handAng < -45);
+  assert.ok(getSheetGearAnchors("rat", "main", 0).handX >= 90);
+  assert.ok(getSheetGearAnchors("rat", "main", 5).handX >= 115);
+  // При ходьбе Крысы дальняя рука уходит назад за тело (кадры 1..2 < 60) и выходит вперёд (кадры 5..6 > 85)
+  assert.ok(getSheetGearAnchors("rat", "walk", 1).handX < 60);
+  assert.ok(getSheetGearAnchors("rat", "walk", 2).handX < 60);
+  assert.ok(getSheetGearAnchors("rat", "walk", 5).handX > 85);
+  assert.ok(getSheetGearAnchors("rat", "walk", 6).handX > 85);
+  assert.ok(getSheetGearAnchors("hulk", "main", 0).handX <= 78);
+  assert.ok(getSheetGearAnchors("hulk", "main", 0).handAng >= 15 && getSheetGearAnchors("hulk", "main", 0).handAng <= 50);
+  // Набедренная сумка в стойке сидит сбоку на внешнем бедре (левее центра грудины), а не по центру пояса
+  for (const cls of SHEET_CLASSES) {
+    const idleA = getSheetGearAnchors(cls, "main", 0);
+    assert.ok(idleA.hipX <= idleA.chestCx - 8, `${cls} main 0 hipX (${idleA.hipX}) should sit on outer thigh left of chest (${idleA.chestCx})`);
+  }
+  // В цикле ходьбы Громилы оружие остаётся на правой кибер-руке (кадры 0, 3..7 сзади < 65, кадры 1..2 вынос вперёд > 75)
+  assert.ok(getSheetGearAnchors("hulk", "walk", 0).handX < 65);
+  assert.ok(getSheetGearAnchors("hulk", "walk", 1).handX > 75);
+  assert.ok(getSheetGearAnchors("hulk", "walk", 4).handX < 65);
+  assert.ok(getSheetGearAnchors("hulk", "walk", 7).handX < 65);
 });
+
+test("units ahead of camera stand in idle waiting instead of walking in place, then walk when camera catches up", async () => {
+  const { newRun, stepRun } = await import("./sim");
+  const prevRun = G.run;
+  const prevDoc = (globalThis as any).document;
+  (globalThis as any).document = {
+    createElement: () => ({
+      width: 0,
+      height: 0,
+      getContext: () =>
+        new Proxy(
+          {
+            createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+            createLinearGradient: () => ({ addColorStop() {} }),
+            createRadialGradient: () => ({ addColorStop() {} }),
+            measureText: () => ({ width: 20 }),
+          },
+          { get: (t: any, p: string) => (p in t ? t[p] : () => {}) }
+        ),
+    }),
+  };
+  try {
+    const r = newRun(false);
+    r.props = [];
+    r.enemies = [];
+    const u = r.units[0];
+    // Выдвигаем бойца сильно вперёд относительно фронта камеры
+    u.x = 240;
+    u.y = 170;
+    u.face = -1;
+    r.front = 100;
+    for (let i = 0; i < 30; i++) stepRun(1 / 60);
+    assert.equal(u.moving, false, "unit ahead of camera should stand still waiting in idle");
+    assert.equal(u.moveSpd, 0, "waiting unit must not keep walking speed");
+    assert.equal(u.face, 1, "waiting unit faces forward toward street progress");
+    assert.ok(Math.abs(u.x - 240) < 0.5, "waiting unit should not walk backward or drift in place");
+
+    // Перемещаем фронт камеры вперёд за бойца: боец должен начать движение следом за камерой
+    r.front = 280;
+    for (let i = 0; i < 10; i++) stepRun(1 / 60);
+    assert.equal(u.moving, true, "unit should resume walking once camera formation passes ahead");
+    assert.ok(u.x > 240, "unit should walk forward following camera");
+  } finally {
+    G.run = prevRun;
+    (globalThis as any).document = prevDoc;
+  }
+});
+
+function decodePngRgba(filePath: string): { w: number; h: number; rgba: Uint8ClampedArray } {
+  const buf = fs.readFileSync(filePath);
+  let i = 8;
+  let w = 0;
+  let h = 0;
+  const idats: Buffer[] = [];
+  while (i < buf.length) {
+    const len = buf.readUInt32BE(i);
+    const type = buf.toString("ascii", i + 4, i + 8);
+    const data = buf.subarray(i + 8, i + 8 + len);
+    if (type === "IHDR") {
+      w = data.readUInt32BE(0);
+      h = data.readUInt32BE(4);
+    } else if (type === "IDAT") {
+      idats.push(data);
+    } else if (type === "IEND") break;
+    i += 12 + len;
+  }
+  const raw = zlib.inflateSync(Buffer.concat(idats));
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  const bpp = 4;
+  const stride = w * bpp;
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (stride + 1)];
+    for (let x = 0; x < stride; x++) {
+      const val = raw[y * (stride + 1) + 1 + x];
+      const a = x >= bpp ? rgba[y * stride + x - bpp] : 0;
+      const b = y > 0 ? rgba[(y - 1) * stride + x] : 0;
+      const c = x >= bpp && y > 0 ? rgba[(y - 1) * stride + x - bpp] : 0;
+      let p = val;
+      if (f === 1) p = (val + a) & 255;
+      else if (f === 2) p = (val + b) & 255;
+      else if (f === 3) p = (val + ((a + b) >> 1)) & 255;
+      else if (f === 4) {
+        const pa = Math.abs(b - c);
+        const pb = Math.abs(a - c);
+        const pc = Math.abs(a + b - 2 * c);
+        p = (val + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255;
+      }
+      rgba[y * stride + x] = p;
+    }
+  }
+  return { w, h, rgba };
+}
+
+test("applySheetEquipment integrates all 6 items cleanly into sprite-sheets with binary alpha and flash support", () => {
+  const spritesDir = path.resolve(process.cwd(), "src/assets/sprites");
+  const singleItems = [
+    { head: "helm" },
+    { head: "visor" },
+    { neck: "scanner" },
+    { body: "nano" },
+    { weapon: "crowbar" },
+    { weapon: "smg" },
+  ] as const;
+
+  for (const cls of SHEET_CLASSES) {
+    const base = decodePngRgba(path.join(spritesDir, `${cls}.png`));
+    for (const eq of singleItems) {
+      const copy = new Uint8ClampedArray(base.rgba);
+      applySheetEquipment(copy, base.w, base.h, cls, "main", eq);
+      let changed = 0;
+      for (let i = 0; i < copy.length; i += 4) {
+        assert.ok(copy[i + 3] === 0 || copy[i + 3] === 255, `${cls} ${JSON.stringify(eq)} broke binary alpha`);
+        if (copy[i] !== base.rgba[i] || copy[i + 1] !== base.rgba[i + 1] || copy[i + 2] !== base.rgba[i + 2] || copy[i + 3] !== base.rgba[i + 3]) {
+          changed++;
+        }
+      }
+      assert.ok(changed >= 10, `${cls} ${JSON.stringify(eq)} should visibly modify sprite pixels, got ${changed}`);
+    }
+
+    // Проверяем полную экипировку на main, walk и shoot/run + вспышку урона
+    const fullLoadouts = [
+      { head: "helm", neck: "scanner", body: "nano", weapon: "crowbar" },
+      { head: "visor", neck: "scanner", body: "nano", weapon: "smg" },
+    ];
+    for (const kind of ["main", "walk", cls === "runner" ? "run" : "shoot"] as const) {
+      const file = kind === "main" ? `${cls}.png` : `${cls}_${kind}.png`;
+      const sheet = decodePngRgba(path.join(spritesDir, file));
+      for (const eq of fullLoadouts) {
+        const buf = new Uint8ClampedArray(sheet.rgba);
+        applySheetEquipment(buf, sheet.w, sheet.h, cls, kind, eq);
+        recolorAtlasPixels(buf, cls, 0, true, kind);
+        for (let i = 0; i < buf.length; i += 4) {
+          assert.ok(buf[i + 3] === 0 || buf[i + 3] === 255);
+          if (buf[i + 3] === 255) {
+            assert.equal(buf[i], 246);
+            assert.equal(buf[i + 1], 238);
+            assert.equal(buf[i + 2], 224);
+          }
+        }
+      }
+    }
+  }
+
+  // На кадре взлома планшета (main fr4) у Раннера оружие не рисуется поверх планшета, а на кадре выстрела (main fr5) искра пистолета зачищается
+  const runnerBase = decodePngRgba(path.join(spritesDir, "runner.png"));
+  const runnerWeapon = new Uint8ClampedArray(runnerBase.rgba);
+  applySheetEquipment(runnerWeapon, runnerBase.w, runnerBase.h, "runner", "main", { weapon: "crowbar" });
+  const fr4x0 = 4 * 148;
+  for (let y = 0; y < runnerBase.h; y++) {
+    for (let x = 0; x < 148; x++) {
+      const i = (y * runnerBase.w + fr4x0 + x) * 4;
+      assert.equal(runnerWeapon[i + 3], runnerBase.rgba[i + 3], `runner main fr4 tablet pose must stay untouched at (${x},${y})`);
+    }
+  }
+  const runnerSmg = new Uint8ClampedArray(runnerBase.rgba);
+  applySheetEquipment(runnerSmg, runnerBase.w, runnerBase.h, "runner", "main", { weapon: "smg" });
+  const fr5x0 = 5 * 148;
+  for (let y = 37; y <= 46; y++) {
+    for (let x = 126; x <= 135; x++) {
+      const i = (y * runnerBase.w + fr5x0 + x) * 4;
+      assert.equal(runnerSmg[i + 3], 0, `runner main fr5 muzzle spark at (${x},${y}) should be cleared cleanly`);
+    }
+  }
+});
+
 

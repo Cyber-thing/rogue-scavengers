@@ -424,20 +424,18 @@ function march(u: any, dt: number, sp: number) {
   const r = G.run, al = aliveUnits(), idx = Math.max(0, al.indexOf(u));
   const tx = r.front - 10 - (idx >> 1) * 26, ty = 170 + (idx % 3) * 30;
   const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy);
-  if (dx < 0) {
+  if (dx <= 0.5) {
     u.face = 1;
-    const pace = dx < -24 ? BAL.MARCH * 0.15 : BAL.MARCH * 0.45;
-    if (Math.abs(dy) > 3 || dx > -24) {
-      steer(u, u.x + 12, ty, Math.min(sp, pace), dt);
-      u.face = 1;
-    }
+    u.moveT = 0;
+    u.moving = false;
+    u.moveSpd = 0;
     return;
   }
   if (d > 2.6) {
     const marchSp = d > 42 ? sp * (1 + Math.min(1, d / 120) * 0.6) : Math.min(sp, BAL.MARCH + Math.max(0, d - 3) * 1.6);
     steer(u, tx, ty, marchSp, dt);
   }
-  if (dx >= -2) u.face = 1;
+  u.face = 1;
 }
 function gather(u: any, dt: number, sp: number) {
   const al = aliveUnits().filter((o) => o !== u); if (!al.length) return march(u, dt, sp);
