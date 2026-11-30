@@ -109,14 +109,16 @@ function getAtlasCanvas(
 
   if (flash || v !== 0) {
     const id = ctx.getImageData(0, 0, cv.width, cv.height);
-    recolorAtlasPixels(id.data, cls, v, flash);
+    recolorAtlasPixels(id.data, cls, v, flash, useKind);
     ctx.putImageData(id, 0, 0);
   }
   atlasCache.set(key, cv);
   return cv;
 }
 
-/* -------------------- 16-БИТНЫЕ СПРАЙТЫ ЭКИПИРОВКИ -------------------- */
+/* -------------------- 16-БИТНЫЕ СПРАЙТЫ ЭКИПИРОВКИ --------------------
+   Шлем/визор — на голове, имплант — в центре груди, нано-сумка — на бедре (на штанах),
+   оружие — в кисти (спрайт повёрнут под позу руки в каждом кадре). */
 interface GearSprite {
   canvas: HTMLCanvasElement;
   ax: number;
@@ -137,71 +139,60 @@ function getGearSprite(key: string): GearSprite | null {
 
   let spr: GearSprite | null = null;
   if (key === "helm") {
-    spr = makeGearSprite(22, 15, 11, 7, (p) => {
-      p.paint(polyM([[3, 10], [4, 5], [8, 2], [14, 2], [18, 5], [19, 10], [15, 8], [7, 8]]), ramp("#566a5a"), { spec: true });
-      p.paint(polyM([[4, 8], [18, 8], [18, 12], [14, 13], [7, 13], [4, 11]]), ramp("#3a4a40"));
-      p.rect(11, 1, 3, 2, "#2a2e34");
-      p.rect(4, 1, 1, 5, "#6a7280");
-      p.dot(16, 8, "#e0a43a");
-      p.rect(10, 9, 7, 2, "#14181c");
-      p.rect(11, 9, 5, 1, "#6fe0e6");
+    // Каска по размеру головы: купол + козырёк, посажена на лоб
+    spr = makeGearSprite(16, 11, 8, 9, (p) => {
+      p.paint(polyM([[1, 8], [2, 4], [5, 1], [11, 1], [14, 4], [15, 8], [12, 6], [4, 6]]), ramp("#566a5a"), { spec: true });
+      p.paint(polyM([[2, 6], [14, 6], [14, 9], [11, 10], [5, 10], [2, 8]]), ramp("#3a4a40"));
+      p.rect(7, 0, 3, 1, "#2a2e34");
+      p.rect(3, 2, 1, 3, "#6a7280");
+      p.rect(5, 7, 7, 1, "#14181c");
+      p.dot(13, 6, "#e0a43a");
     });
   } else if (key === "visor") {
-    spr = makeGearSprite(18, 8, 8, 3, (p) => {
-      p.paint(polyM([[2, 2], [15, 2], [16, 6], [3, 6]]), ramp("#232a32"));
-      p.rect(4, 3, 11, 2, "#6fe0e6");
-      p.rect(5, 3, 4, 1, "#e8ffff");
-      p.rect(2, 3, 2, 3, "#3a4048");
-      p.dot(2, 4, "#6fe0e6");
+    // Узкая полоса поверх глаз
+    spr = makeGearSprite(14, 6, 6, 2, (p) => {
+      p.paint(polyM([[1, 1], [12, 1], [13, 4], [2, 4]]), ramp("#232a32"));
+      p.rect(3, 2, 8, 1, "#6fe0e6");
+      p.rect(4, 2, 3, 1, "#e8ffff");
+      p.rect(0, 2, 2, 2, "#3a4048");
     });
-  } else if (key === "scanner") {
-    spr = makeGearSprite(17, 12, 8, 4, (p) => {
-      p.paint(ellM(8, 4, 6.5, 2.5), ramp("#4a4650"));
-      p.paint(ellM(8, 4, 3.5, 1.2), ramp("#2a2830"), { rim: false });
-      p.rect(8, 5, 2, 2, "#e0a43a");
-      p.paint(ellM(9, 8, 2.5, 2.5), ramp("#d9a23a"));
-      p.dot(9, 8, "#fff0b0");
+  } else if (key === "implant" || key === "implant_hulk") {
+    // Скан-имплант: небольшая пластина в центре груди с янтарной линзой
+    const big = key === "implant_hulk";
+    const w = big ? 11 : 9;
+    const h = big ? 9 : 8;
+    const cx = (w - 1) / 2;
+    const cy = (h - 1) / 2;
+    spr = makeGearSprite(w, h, Math.floor(w / 2), Math.floor(h / 2), (p) => {
+      p.paint(ellM(cx + 0.5, cy + 0.5, w / 2 - 0.5, h / 2 - 0.5), ramp("#5a5662"), { spec: true });
+      p.paint(ellM(cx + 0.5, cy + 0.5, w / 2 - 2.2, h / 2 - 2.2), ramp("#2a2830"), { rim: false });
+      p.rect(Math.floor(cx), Math.floor(cy), 2, 2, "#e0a43a");
+      p.dot(Math.floor(cx), Math.floor(cy), "#fff0b0");
+      p.dot(1, Math.floor(cy), "#6fe0e6");
+      p.dot(w - 2, Math.floor(cy), "#6fe0e6");
     });
-  } else if (key === "nano_std" || key === "nano_hulk") {
-    const isHulk = key === "nano_hulk";
-    const w = isHulk ? 28 : 20;
-    const h = isHulk ? 23 : 19;
-    const cx = Math.floor(w / 2);
-    spr = makeGearSprite(w, h, cx, Math.floor(h / 2), (p) => {
-      p.paint(
-        polyM([
-          [cx - (isHulk ? 6 : 5), 2],
-          [cx + (isHulk ? 6 : 5), 2],
-          [w - 2, 7],
-          [w - 4, h - 2],
-          [4, h - 2],
-          [2, 7],
-        ]),
-        ramp("#2d3e4a"),
-        { spec: true }
-      );
-      // Передняя бронепластина и плечевые накладки
-      p.paint(polyM([[3, 6], [cx - 2, 4], [cx - 2, h - 5], [5, h - 4]]), ramp("#3f5564"));
-      p.paint(polyM([[cx + 2, 4], [w - 3, 6], [w - 5, h - 4], [cx + 2, h - 5]]), ramp("#364957"));
-      p.paint(ellM(cx, 3, isHulk ? 5 : 4, 2), ramp("#24303a"), { rim: false });
-      // Центральная застёжка и тактический пояс
-      p.rect(cx - 1, 5, 2, h - 8, "#182028");
-      p.rect(4, h - 4, w - 8, 2, "#222930");
-      p.dot(cx, h - 4, "#8a94a0");
-      // Тонкие неоновые прожилки нано-волокна на груди и воротнике
-      p.rect(5, 7, 3, 1, "#6fd6d0");
-      p.rect(w - 8, 7, 3, 1, "#6fd6d0");
-      p.dot(cx - 2, 5, "#9ff4ff");
-      p.dot(cx + 2, 5, "#9ff4ff");
+  } else if (key === "pouch" || key === "pouch_hulk") {
+    // Нано-сумка: набедренный подсумок на ремне
+    const big = key === "pouch_hulk";
+    const w = big ? 13 : 10;
+    const h = big ? 12 : 9;
+    spr = makeGearSprite(w, h, Math.floor(w / 2), Math.floor(h / 2), (p) => {
+      p.paint(rectM(1, 1, w - 2, h - 1), ramp("#33504a"), { spec: true });
+      p.paint(polyM([[1, 1], [w - 1, 1], [w - 1, Math.floor(h / 2)], [Math.floor(w / 2), Math.floor(h / 2) + 1], [1, Math.floor(h / 2)]]), ramp("#456a62"));
+      p.rect(0, 1, w, 1, "#222930");
+      p.dot(Math.floor(w / 2), Math.floor(h / 2), "#d9a23a");
+      p.rect(2, h - 3, w - 4, 1, "#6fd6d0");
+      p.dot(2, Math.floor(h / 2) + 1, "#9ff4ff");
     });
   } else if (key === "crowbar") {
-    spr = makeGearSprite(22, 22, 5, 16, (p) => {
-      p.paint(capM(3, 18, 7, 14, 2.2, 2.2), ramp("#3a3640"));
-      p.paint(capM(6, 15, 15, 6, 1.8, 1.7), ramp("#8f9eac"), { spec: true });
-      p.paint(capM(15, 6, 19, 8, 1.5, 1.4), ramp("#8f9eac"));
-      p.dot(19, 8, "#6fe0e6");
-      p.dot(17, 4, "#6fe0e6");
-      p.dot(19, 5, "#e8ffff");
+    // Рукоять слева (в кисти), стержень вправо, крюк с катушкой на конце
+    spr = makeGearSprite(25, 10, 3, 5, (p) => {
+      p.paint(capM(2, 5, 8, 5, 2.0, 2.0), ramp("#3a3640"));
+      p.paint(capM(8, 5, 19, 5, 1.6, 1.5), ramp("#8f9eac"), { spec: true });
+      p.paint(capM(19, 5, 22, 2, 1.5, 1.3), ramp("#8f9eac"));
+      p.dot(12, 4, "#6fe0e6");
+      p.dot(15, 6, "#6fe0e6");
+      p.dot(22, 1, "#e8ffff");
     });
   } else if (key === "smg") {
     spr = makeGearSprite(22, 13, 6, 7, (p) => {
@@ -219,10 +210,14 @@ function getGearSprite(key: string): GearSprite | null {
   return spr;
 }
 
-function stampGear(g: CanvasRenderingContext2D, key: string, x: number, y: number, ox: number, oy: number) {
+function stampGear(g: CanvasRenderingContext2D, key: string, x: number, y: number, ox: number, oy: number, angDeg = 0) {
   const spr = getGearSprite(key);
   if (!spr) return;
-  g.drawImage(spr.canvas, Math.round(ox + x - spr.ax), Math.round(oy + y - spr.ay));
+  g.save();
+  g.translate(Math.round(ox + x), Math.round(oy + y));
+  if (angDeg) g.rotate((angDeg * Math.PI) / 180);
+  g.drawImage(spr.canvas, -spr.ax, -spr.ay);
+  g.restore();
 }
 
 function drawSheetGear(
@@ -236,22 +231,28 @@ function drawSheetGear(
 ) {
   const a = getSheetGearAnchors(cls, kind, frame);
   if (a.skipGear) return;
+  const isHulk = cls === "hulk";
 
+  // Нано-сумка на бедре (на штанах), а не на груди
   if (eqi.body === "nano") {
-    stampGear(g, cls === "hulk" ? "nano_hulk" : "nano_std", a.chestCx, a.chestY, ox, oy);
+    stampGear(g, isHulk ? "pouch_hulk" : "pouch", a.hipX, a.hipY, ox, oy);
   }
+  // Скан-имплант — строго в центре груди
   if (eqi.neck === "scanner") {
-    stampGear(g, "scanner", a.chestCx + 1, a.neckY, ox, oy);
+    stampGear(g, isHulk ? "implant_hulk" : "implant", a.chestCx, a.chestY, ox, oy);
   }
+  // Головные уборы: шлем — на голове, визор — на глазах
   if (eqi.head === "helm") {
-    stampGear(g, "helm", a.headCx + 1, a.topY + (cls === "runner" ? 6 : 5), ox, oy);
+    stampGear(g, "helm", a.headCx + 1, a.eyeY - 3 + a.helmDy, ox, oy);
   } else if (eqi.head === "visor") {
     stampGear(g, "visor", a.headCx + 2, a.eyeY, ox, oy);
   }
+  // Оружие — в кисти, развёрнуто по позе руки
   if (eqi.weapon === "crowbar") {
-    stampGear(g, "crowbar", a.handX - 1, a.handY, ox, oy);
+    stampGear(g, "crowbar", a.handX, a.handY, ox, oy, a.handAng);
   } else if (eqi.weapon === "smg" && !a.skipSmg) {
-    stampGear(g, "smg", a.handX - 2, a.handY, ox, oy);
+    const ang = Math.max(-15, Math.min(25, a.handAng * 0.3));
+    stampGear(g, "smg", a.handX - 1, a.handY, ox, oy, ang);
   }
 }
 

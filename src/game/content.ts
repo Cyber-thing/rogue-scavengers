@@ -33,15 +33,15 @@ export const ENEMIES: Record<string, EnemyDef> = {
 };
 
 export const SLOTS = ["head", "weapon", "neck", "body"] as const;
-export const SLOTNAME: Record<string, string> = { head: "ГОЛОВА", weapon: "ОРУЖИЕ", neck: "ШЕЯ", body: "ТЕЛО" };
+export const SLOTNAME: Record<string, string> = { head: "ГОЛОВА", weapon: "ОРУЖИЕ", neck: "ИМПЛАНТ", body: "СУМКА" };
 export interface ItemDef { name: string; slot: (typeof SLOTS)[number]; v: number[]; regen?: number[]; lore: string }
 export const ITEMS: Record<string, ItemDef> = {
   helm: { name: "Баллистический шлем", slot: "head", v: [0.25, 0.33, 0.42], lore: "Кевлар, сетка и крепление под ПНВ. Снят с охранника." },
   visor: { name: "Рефлекс-визор", slot: "head", v: [0.3, 0.4, 0.5], lore: "Разогнанный курьерский визор. Мир замедляется — ты нет." },
   crowbar: { name: "Шоковая монтировка", slot: "weapon", v: [12, 20, 30], lore: "Арматура с катушкой от дверного замка Intercell." },
   smg: { name: "ПП «Шершень»", slot: "weapon", v: [18, 28, 40], lore: "Компактный пистолет-пулемёт. Дёшево, громко, злобно." },
-  scanner: { name: "Скан-ошейник", slot: "neck", v: [0.5, 0.75, 1], lore: "Чует кредитные чипы и тайники за три метра." },
-  nano: { name: "Нано-куртка", slot: "body", v: [45, 70, 100], regen: [1.5, 2.5, 4], lore: "Самозатягивающиеся швы. Корпоративный брак, наш актив." },
+  scanner: { name: "Скан-имплант", slot: "neck", v: [0.5, 0.75, 1], lore: "Вшит в грудину: чует кредитные чипы и тайники за три метра." },
+  nano: { name: "Нано-сумка", slot: "body", v: [45, 70, 100], regen: [1.5, 2.5, 4], lore: "Набедренный подсумок с нано-волокном: затягивает раны на ходу. Корпоративный брак, наш актив." },
 };
 export const ITEM_IDS = Object.keys(ITEMS);
 export function itemDesc(id: string, lv: number) {

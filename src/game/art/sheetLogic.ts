@@ -118,107 +118,172 @@ export interface SheetGearAnchors {
   headCx: number;
   eyeY: number;
   neckY: number;
+  /* центр груди: сюда крепится имплант */
   chestCx: number;
   chestY: number;
+  /* бедро: сюда крепится сумка */
+  hipX: number;
+  hipY: number;
+  /* сдвиг шлема по вертикали (капюшон/причёска) */
+  helmDy: number;
+  /* кисть, в которой оружие, и угол (градусы, 0 = вперёд, -90 = вверх, +90 = вниз) */
   handX: number;
   handY: number;
+  handAng: number;
   skipGear: boolean;
   skipSmg: boolean;
 }
 
-// Измеренные по PNG-атласам опорные точки: [topY, headCx, chestCx, handX, handY]
-type RawFrameAnchor = readonly [number, number, number, number, number];
-const GEAR_TABLES: Record<SheetClass, Record<SheetAtlasKind, readonly RawFrameAnchor[]>> = {
+/* Опорные точки, измеренные по PNG-атласам (клетка 148×112):
+   [topY, headCx] — запасные значения (в игре голова определяется по пикселям спрайта). */
+type RawFrameAnchor = readonly [number, number];
+const HEAD_TABLES: Record<SheetClass, Record<SheetAtlasKind, readonly RawFrameAnchor[]>> = {
   rat: {
-    main: [
-      [27, 76, 77, 93, 51], [27, 77, 72, 91, 69], [26, 77, 73, 93, 67], [27, 76, 72, 92, 68],
-      [40, 81, 73, 94, 75], [29, 86, 86, 118, 49], [27, 58, 65, 91, 61], [75, 62, 78, 109, 88],
-    ],
-    walk: [
-      [27, 80, 74, 73, 66], [28, 78, 75, 91, 55], [29, 79, 74, 93, 53], [28, 80, 73, 73, 66],
-      [27, 79, 73, 74, 66], [28, 78, 74, 64, 66], [28, 79, 74, 62, 65], [28, 79, 73, 69, 67],
-    ],
-    run: [
-      [27, 80, 74, 91, 66],
-    ],
-    shoot: [
-      [28, 72, 75, 114, 47], [28, 70, 73, 112, 47],
-    ],
+    main: [[27, 75], [27, 75], [26, 75], [27, 75], [40, 80], [29, 84], [27, 62], [75, 62]],
+    walk: [[27, 76], [28, 76], [29, 77], [28, 76], [27, 76], [28, 76], [28, 77], [28, 76]],
+    run: [[27, 76]],
+    shoot: [[28, 72], [28, 70]],
   },
   hulk: {
-    main: [
-      [17, 76, 77, 85, 56], [13, 76, 71, 105, 64], [13, 77, 71, 103, 64], [15, 77, 71, 106, 64],
-      [12, 62, 73, 102, 58], [18, 89, 96, 136, 42], [13, 69, 70, 104, 63], [68, 67, 74, 114, 85],
-    ],
-    walk: [
-      [17, 79, 74, 55, 67], [18, 76, 74, 88, 52], [21, 77, 75, 94, 55], [22, 79, 74, 58, 68],
-      [17, 78, 74, 54, 67], [17, 78, 73, 53, 66], [17, 77, 75, 51, 65], [18, 78, 73, 56, 67],
-    ],
-    run: [
-      [17, 79, 74, 55, 67],
-    ],
-    shoot: [
-      [17, 67, 76, 125, 39], [17, 65, 74, 123, 39],
-    ],
+    main: [[17, 82], [17, 82], [17, 82], [17, 82], [21, 83], [18, 97], [13, 69], [68, 67]],
+    walk: [[17, 80], [18, 79], [21, 79], [22, 80], [17, 80], [17, 80], [17, 79], [18, 80]],
+    run: [[17, 80]],
+    shoot: [[17, 75], [17, 74]],
   },
   runner: {
-    main: [
-      [27, 80, 73, 99, 70], [25, 90, 83, 106, 50], [25, 88, 79, 101, 56], [25, 89, 81, 105, 54],
-      [29, 84, 81, 101, 59], [24, 84, 88, 125, 43], [25, 86, 71, 96, 68], [74, 88, 81, 109, 86],
-    ],
-    walk: [
-      [27, 82, 72, 96, 68], [29, 82, 73, 98, 69], [26, 83, 73, 96, 68], [25, 84, 73, 93, 68],
-      [24, 83, 72, 91, 65], [23, 83, 72, 91, 66], [24, 83, 73, 92, 66], [26, 83, 72, 94, 68],
-    ],
-    run: [
-      [27, 86, 76, 98, 57], [27, 86, 76, 98, 57], [22, 86, 76, 98, 52], [27, 86, 75, 98, 57],
-      [27, 83, 73, 90, 62], [27, 83, 74, 95, 57], [22, 83, 75, 97, 48], [27, 83, 74, 98, 50],
-    ],
-    shoot: [
-      [24, 84, 88, 125, 43],
-    ],
+    main: [[27, 79], [25, 82], [25, 84], [25, 82], [29, 82], [24, 84], [25, 86], [74, 88]],
+    walk: [[27, 79], [29, 79], [26, 80], [25, 80], [24, 80], [23, 80], [24, 80], [26, 80]],
+    run: [[27, 82], [27, 82], [22, 82], [27, 82], [27, 80], [27, 80], [22, 80], [27, 80]],
+    shoot: [[24, 84]],
   },
   cutter: {
-    main: [
-      [27, 70, 74, 66, 62], [26, 73, 74, 90, 64], [26, 72, 73, 90, 64], [27, 75, 76, 94, 61],
-      [37, 80, 72, 89, 66], [33, 88, 90, 125, 55], [31, 62, 72, 92, 61], [72, 85, 66, 113, 89],
-    ],
-    walk: [
-      [27, 74, 75, 74, 59], [26, 75, 76, 81, 58], [27, 75, 77, 84, 58], [26, 75, 76, 81, 58],
-      [27, 74, 75, 62, 66], [27, 73, 74, 60, 66], [27, 73, 74, 60, 66], [26, 73, 74, 62, 66],
-    ],
-    run: [
-      [27, 74, 75, 74, 59],
-    ],
-    shoot: [
-      [33, 70, 71, 105, 49], [33, 69, 69, 107, 49],
-    ],
+    main: [[27, 73], [26, 73], [26, 73], [27, 74], [37, 80], [33, 88], [31, 62], [72, 85]],
+    walk: [[27, 74], [26, 74], [27, 74], [26, 74], [27, 74], [27, 74], [27, 74], [26, 74]],
+    run: [[27, 74]],
+    shoot: [[33, 70], [33, 69]],
   },
 };
 
-export function getSheetGearAnchors(cls: SheetClass, atlasKind: SheetAtlasKind, frame: number): SheetGearAnchors {
-  const list = GEAR_TABLES[cls][atlasKind] || GEAR_TABLES[cls].main;
-  const idx = Math.max(0, Math.min(list.length - 1, frame | 0));
-  const [topY, headCx, chestCx, handX, handY] = list[idx];
+/* Кисть для оружия: [x, y, угол] на каждый кадр (проверено по кадрам вручную) */
+type Hand = readonly [number, number, number];
+const HAND_TABLES: Record<SheetClass, Record<SheetAtlasKind, readonly Hand[]>> = {
+  rat: {
+    main: [[89, 47, -72], [91, 60, 30], [92, 60, 30], [91, 60, 30], [92, 80, -40], [110, 48, -12], [90, 60, 50], [109, 88, 0]],
+    walk: [[93, 68, 45], [91, 55, -40], [93, 54, -40], [92, 69, 45], [91, 69, 45], [96, 55, -40], [94, 52, -40], [89, 69, 45]],
+    run: [[91, 66, 30]],
+    shoot: [[114, 47, 0], [112, 47, 0]],
+  },
+  hulk: {
+    main: [[103, 45, -72], [100, 62, 30], [101, 63, 30], [104, 62, 30], [99, 56, -65], [121, 41, -18], [102, 65, 60], [113, 86, 0]],
+    walk: [[100, 66, 40], [87, 58, -8], [94, 57, -8], [100, 70, 40], [102, 66, 40], [102, 66, 40], [100, 45, -72], [98, 68, 40]],
+    run: [[100, 66, 40]],
+    shoot: [[125, 39, 0], [123, 39, 0]],
+  },
+  runner: {
+    main: [[92, 66, 20], [91, 56, -10], [92, 56, -10], [92, 56, -10], [92, 55, -5], [94, 42, 0], [80, 66, 60], [109, 86, 0]],
+    walk: [[93, 67, 25], [95, 68, 25], [94, 67, 25], [91, 67, 25], [87, 64, 25], [88, 65, 25], [89, 65, 25], [91, 67, 25]],
+    run: [[98, 55, -55], [98, 56, -55], [98, 51, -55], [99, 56, -55], [90, 67, 40], [96, 57, -55], [97, 46, -60], [97, 47, -60]],
+    shoot: [[125, 43, 0]],
+  },
+  cutter: {
+    main: [[90, 64, 72], [90, 64, 60], [90, 64, 60], [90, 64, 60], [84, 74, -25], [101, 49, -22], [93, 57, 35], [113, 89, 0]],
+    walk: [[82, 62, 25], [83, 60, 25], [85, 59, 25], [85, 59, 25], [88, 69, 62], [90, 68, 62], [91, 66, 62], [89, 66, 62]],
+    run: [[88, 69, 62]],
+    shoot: [[105, 49, 0], [107, 49, 0]],
+  },
+};
+
+/* Смещения от макушки: глаза, центр груди, бедро (по классам) */
+const BODY_OFF: Record<SheetClass, { eye: number; chest: number; hip: number; hipDx: number; chestDx: number; helmDy: number }> = {
+  rat: { eye: 12, chest: 22, hip: 43, hipDx: -7, chestDx: 0, helmDy: -2 },
+  hulk: { eye: 11, chest: 26, hip: 52, hipDx: -7, chestDx: 0, helmDy: 0 },
+  runner: { eye: 10, chest: 24, hip: 45, hipDx: -8, chestDx: 0, helmDy: 0 },
+  cutter: { eye: 12, chest: 24, hip: 44, hipDx: -3, chestDx: 5, helmDy: -3 },
+};
+
+export function getSheetGearAnchors(
+  cls: SheetClass,
+  atlasKind: SheetAtlasKind,
+  frame: number,
+  detected?: { topY: number; headCx: number } | null
+): SheetGearAnchors {
+  const kind = HEAD_TABLES[cls][atlasKind] ? atlasKind : "main";
+  const hl = HEAD_TABLES[cls][kind];
+  const idx = Math.max(0, Math.min(hl.length - 1, frame | 0));
+  const hands = HAND_TABLES[cls][kind];
+  const [handX, handY, handAng] = hands[Math.max(0, Math.min(hands.length - 1, frame | 0))];
+  const topY = detected ? detected.topY : hl[idx][0];
+  const headCx = detected ? detected.headCx : hl[idx][1];
+  const off = BODY_OFF[cls];
   const isHulk = cls === "hulk";
+  const chestCx = headCx - 3 + off.chestDx;
   return {
     topY,
     headCx,
-    eyeY: topY + (isHulk ? 9 : cls === "runner" ? 7 : 6),
+    eyeY: topY + off.eye,
     neckY: topY + (isHulk ? 15 : 13),
     chestCx,
-    chestY: topY + (isHulk ? 28 : 23),
+    chestY: topY + off.chest,
+    hipX: headCx + off.hipDx - 1,
+    hipY: topY + off.hip,
+    helmDy: off.helmDy,
     handX,
     handY,
+    handAng,
     skipGear: atlasKind === "main" && idx === 7,
     skipSmg: atlasKind === "shoot" || (cls === "runner" && atlasKind === "main" && idx === 5),
   };
 }
 
 /* Перекраска одежды по вариантам палитры (0 = оригинал как на портрете, 1..3 = альт. куртки/броня) */
-export function recolorAtlasPixels(data: Uint8ClampedArray, cls: SheetClass, variant: number, flash: boolean): void {
+/* Белая майка Громилы: перекрашиваем только тёмные пиксели торса, а контур (рядом с кожей,
+   металлом руки и пустотой) оставляем тёмным, чтобы форма не расплывалась. */
+function whitenHulkTank(data: Uint8ClampedArray, kind: SheetAtlasKind): void {
+  const H = SHEET_CELL_H;
+  const W = Math.floor(data.length / 4 / H);
+  const frames = Math.floor(W / SHEET_CELL_W);
+  const at = (x: number, y: number) => (y * W + x) * 4;
+  const isSkin = (i: number) => data[i] > data[i + 1] * 1.12 && data[i] - data[i + 2] > 24 && data[i] > 90;
+  const isDark = (i: number) => data[i + 3] > 200 && data[i] < 64 && data[i + 1] < 66 && data[i + 2] < 70 && !isSkin(i);
+  const out = new Uint8ClampedArray(data);
+  for (let f = 0; f < frames; f++) {
+    if (kind === "main" && f === 7) continue;
+    for (let y = 29; y <= 62; y++) {
+      for (let lx = 0; lx < SHEET_CELL_W; lx++) {
+        const x = f * SHEET_CELL_W + lx;
+        const i = at(x, y);
+        if (!isDark(i)) continue;
+        let edge = false;
+        for (let dy = -2; dy <= 2 && !edge; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            const near = Math.abs(dx) <= 1 && Math.abs(dy) <= 1;
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= W || ny >= H) { if (near) { edge = true; break; } continue; }
+            const j = at(nx, ny);
+            const lum = (data[j] + data[j + 1] + data[j + 2]) / 3;
+            const metal = data[j + 3] >= 200 && lum > 72;
+            if (metal || (near && (data[j + 3] < 200 || isSkin(j)))) { edge = true; break; }
+          }
+        }
+        if (edge) continue;
+        const l = (data[i] + data[i + 1] + data[i + 2]) / 3;
+        const t = Math.max(0, Math.min(1, l / 38));
+        out[i] = Math.round(138 + 108 * t);
+        out[i + 1] = Math.round(144 + 104 * t);
+        out[i + 2] = Math.round(156 + 98 * t);
+      }
+    }
+  }
+  data.set(out);
+}
+
+export function recolorAtlasPixels(data: Uint8ClampedArray, cls: SheetClass, variant: number, flash: boolean, kind: SheetAtlasKind = "main"): void {
   const v = ((variant | 0) % 4 + 4) % 4;
   if (!flash && v === 0) return;
+  if (!flash && cls === "hulk" && v === 1) {
+    whitenHulkTank(data, kind);
+    return;
+  }
 
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] === 0) continue;

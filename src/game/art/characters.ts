@@ -401,7 +401,7 @@ export function drawChar(px: Px, L: Look, P: Pose, eq: Eq): number {
   const th = m.thighLen, sh = m.shinLen, tl = m.torsoLen, footH = m.footH;
 
   const nano = eq.body === "nano";
-  const topR = ramp(nano ? "#3b5966" : L.top);
+  const topR = ramp(L.top);
   const top2R = ramp(L.top2 || L.top);
   const pantsR = ramp(L.pants);
   const shoeR = ramp(L.shoe);
@@ -860,17 +860,17 @@ export function drawChar(px: Px, L: Look, P: Pose, eq: Eq): number {
       break;
   }
 
-  /* нано-куртка и скан-ошейник поверх торса */
+  /* нано-сумка на бедре и скан-имплант в центре груди */
   if (nano) {
-    ov(band(0.82, 1.04), ramp("#4a6a78")[0]);
-    ov(band(0.3, 0.34), "#6fd6d0", { flat: true });
-    ov([[1, 0.4], [1, 1.6], [0.1, 1.6], [0.1, 0.4]], "#6fd6d0", { flat: true });
+    const h = TP(0.1, 0.3);
+    px.paint(rectM(Math.round(h[0] - 3 * s), Math.round(h[1] - 1.5 * s), Math.round(6 * s), Math.round(5 * s)), ramp("#33504a"));
+    px.rect(Math.round(h[0] - 3 * s), Math.round(h[1] - 1.5 * s), Math.round(6 * s), 1, "#222930");
+    px.rect(Math.round(h[0] - 2 * s), Math.round(h[1] + 2 * s), Math.round(4 * s), 1, "#6fd6d0");
   }
   if (eq.neck === "scanner") {
-    const n = TP(1.02, 0.6);
-    px.paint(polyM([[n[0] - 3.4 * s, n[1] - 1], [n[0] + 3.4 * s, n[1] - 1], [n[0] + 3.4 * s, n[1] + 1.8], [n[0] - 3.4 * s, n[1] + 2]]), ramp("#4a4650"), { rim: false });
-    const q = TP(0.84, 2.8);
-    px.paint(ellM(q[0], q[1], 1.8, 1.8), ramp("#d9a23a"), { rim: false });
+    const q = TP(0.62, 0.35);
+    px.paint(ellM(q[0], q[1], 2.6, 2.2), ramp("#5a5662"), { rim: false });
+    px.paint(ellM(q[0], q[1], 1.3, 1.3), ramp("#d9a23a"), { rim: false });
     px.dot(q[0], q[1], "#fff0b0");
   }
 

@@ -65,8 +65,9 @@ export function ArenaView() {
     setArena(cvs.current);
     const fit = () => {
       const el = wrap.current; if (!el) return;
-      const sc = Math.min((el.clientWidth - 16) / W, (el.clientHeight - 16) / H);
-      setSize({ w: Math.max(320, Math.floor(W * sc)), h: Math.max(180, Math.floor(H * sc)) });
+      const pad = el.clientWidth < 700 ? 0 : 16;
+      const sc = Math.min((el.clientWidth - pad) / W, (el.clientHeight - pad) / H);
+      setSize({ w: Math.max(200, Math.floor(W * sc)), h: Math.max(113, Math.floor(H * sc)) });
     };
     fit(); const ro = new ResizeObserver(fit); if (wrap.current) ro.observe(wrap.current);
     return () => { ro.disconnect(); setArena(null); };

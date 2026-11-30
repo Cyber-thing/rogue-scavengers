@@ -511,12 +511,19 @@ test("march formation always faces forward and hulk/cutter walk hand stays on th
     (globalThis as any).document = prevDoc;
   }
 
-  // На кадрах 4-7 у Громилы и Резака ближняя рука уходит к бедру/назад (handX < 68), а не перескакивает на дальнюю (x > 85)
-  for (const fr of [4, 5, 6, 7]) {
-    const h = getSheetGearAnchors("hulk", "walk", fr);
-    assert.ok(h.handX < 65, `hulk walk frame ${fr} must track near steel arm (<65), got ${h.handX}`);
-    const c = getSheetGearAnchors("cutter", "walk", fr);
-    assert.ok(c.handX < 68, `cutter walk frame ${fr} must track near right arm (<68), got ${c.handX}`);
+  // Оружие всегда в видимой передней кисти (а не «висит» у бедра), угол задан в каждом кадре
+  for (const cls of SHEET_CLASSES) {
+    for (const kind of ["main", "walk"] as const) {
+      for (let fr = 0; fr < 7; fr++) {
+        const h = getSheetGearAnchors(cls, kind, fr);
+        assert.ok(h.handX >= 76 && h.handX <= 125, `${cls} ${kind} frame ${fr} hand x out of range: ${h.handX}`);
+        assert.ok(h.handY >= 38 && h.handY <= 92, `${cls} ${kind} frame ${fr} hand y out of range: ${h.handY}`);
+        assert.ok(h.hipY > h.chestY, `${cls} pouch (hip) must sit below implant (chest)`);
+      }
+    }
   }
+  // У Резака в стойке оружие смотрит вниз (рука опущена), у Громилы — вверх из кулака
+  assert.ok(getSheetGearAnchors("cutter", "main", 0).handAng > 45);
+  assert.ok(getSheetGearAnchors("hulk", "main", 0).handAng < -45);
 });
 

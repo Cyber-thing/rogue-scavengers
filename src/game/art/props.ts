@@ -40,17 +40,21 @@ const ICONS: Record<string, (p: Px) => void> = {
     p.paint(rectM(0, 8, 3, 4), ramp("#4a3a30"));
   },
   scanner: (p) => {
-    p.paint(unionM(ellM(12, 9, 9, 5)), ramp("#4a4650"));
-    p.paint(ellM(12, 10, 6, 3), ramp("#2a2830"), { flat: true });
-    p.paint(ellM(12, 17, 4, 4), ramp("#d9a23a"));
-    p.dot(12, 17, "#fff0b0"); p.dot(11, 16, "#fff0b0");
-    p.dot(12, 13, "#e0a43a"); p.dot(12, 14, "#e0a43a");
+    // Скан-имплант: пластина с янтарной линзой и контактами
+    p.paint(ellM(12, 12, 9, 7), ramp("#5a5662"), { spec: true });
+    p.paint(ellM(12, 12, 6, 4.2), ramp("#2a2830"), { flat: true });
+    p.paint(ellM(12, 12, 3, 3), ramp("#d9a23a"));
+    p.dot(12, 12, "#fff0b0"); p.dot(11, 11, "#fff0b0");
+    p.rect(2, 12, 2, 1, "#6fe0e6"); p.rect(20, 12, 2, 1, "#6fe0e6");
+    p.rect(12, 4, 1, 2, "#6fe0e6"); p.rect(12, 19, 1, 2, "#6fe0e6");
   },
   nano: (p) => {
-    p.paint(polyM([[7, 3], [17, 3], [22, 8], [20, 20], [4, 20], [2, 8]]), ramp("#3e5a66"));
-    p.paint(polyM([[2, 8], [7, 3], [7, 9], [4, 20]]), ramp("#4e6c7a"));
-    p.rect(11, 3, 2, 17, "#6fd6d0"); p.rect(5, 12, 5, 1, "#6fd6d0"); p.rect(14, 12, 5, 1, "#6fd6d0");
-    p.paint(ellM(12, 4, 4, 2), ramp("#4a6a78"), { rim: false });
+    // Нано-сумка: набедренный подсумок на ремне
+    p.paint(rectM(5, 6, 14, 14), ramp("#33504a"), { spec: true });
+    p.paint(polyM([[5, 6], [19, 6], [19, 12], [12, 15], [5, 12]]), ramp("#456a62"));
+    p.rect(2, 5, 20, 2, "#222930");
+    p.dot(12, 14, "#d9a23a"); p.dot(11, 14, "#d9a23a");
+    p.rect(7, 17, 10, 1, "#6fd6d0"); p.dot(7, 10, "#9ff4ff");
   },
   chip: (p) => {
     p.paint(rectM(5, 5, 14, 14), ramp("#2f4a3c"));
