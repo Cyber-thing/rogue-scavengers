@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages serves the app from /rogue-scavengers/, not the domain root.
+    base: './',
     plugins: [
       react(),
       tailwindcss(),
