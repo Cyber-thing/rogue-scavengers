@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getMenuIntroState, MENU_SUBTITLE, MENU_TIMING } from "../game/menuIntro";
-import { openModal, resetProgress, startRun } from "../game/economy";
+import { enterHub } from "../game/economy";
 import { meta } from "../game/state";
 import { Btn } from "./common";
 import keyart from "../assets/keyart.jpg";
@@ -31,7 +31,6 @@ export function MainMenu() {
   const [elapsedMs, setElapsedMs] = useState(() =>
     reducedMotion ? MENU_TIMING.buttonsAtMs + 600 : 0,
   );
-  const [confirmReset, setConfirmReset] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
@@ -44,13 +43,6 @@ export function MainMenu() {
     Object.values(meta.biz || {}).some((v: any) => (v | 0) > 0);
 
   const intro = getMenuIntroState(elapsedMs, reducedMotion);
-
-  // Confirm reset auto-cancels after 3s
-  useEffect(() => {
-    if (!confirmReset) return;
-    const id = window.setTimeout(() => setConfirmReset(false), 3000);
-    return () => window.clearTimeout(id);
-  }, [confirmReset]);
 
   // Intro timeline + pixel explosion & ambient embers canvas loop
   useEffect(() => {
@@ -271,28 +263,10 @@ export function MainMenu() {
           variant="amber"
           className="btn-xl"
           data-start="true"
-          onClick={startRun}
+          onClick={enterHub}
         >
-          ▶ Новый забег
+          ▶ {hasProgress ? "Продолжить" : "Начать игру"}
         </Btn>
-        <Btn onClick={() => openModal("biz")}>Бизнесы</Btn>
-        <Btn onClick={() => openModal("help")}>Как играть</Btn>
-        {hasProgress && (
-          <Btn
-            small
-            variant="ghost"
-            onClick={() => {
-              if (confirmReset) {
-                setConfirmReset(false);
-                resetProgress();
-              } else {
-                setConfirmReset(true);
-              }
-            }}
-          >
-            {confirmReset ? "Точно сбросить?" : "Сбросить прогресс"}
-          </Btn>
-        )}
       </nav>
     </main>
   );

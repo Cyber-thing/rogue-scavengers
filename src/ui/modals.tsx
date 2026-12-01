@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { BAL, DL } from "../game/consts";
 import { BIZ, CLASSES } from "../game/content";
 import { aliveUnits, meta } from "../game/state";
-import { bizBuy, closeModal, hire, openModal, showMenu, startRun } from "../game/economy";
+import { bizBuy, closeModal, enterHub, hire, openModal, startRun } from "../game/economy";
 import { BIZ_ORDER, BizId, STREET_H, STREET_W, drawBizStreet, hitTestBizPlot } from "../game/art/bizStreet";
 import portraitRat from "../assets/images/portrait_rat_1795772298965.jpg";
 import portraitHulk from "../assets/images/portrait_hulk_1795772297781.jpg";
@@ -179,7 +179,7 @@ function BizModal() {
       </div>
 
       <div className="mrow">
-        {G.mode === "results" ? <><Btn variant="amber" onClick={startRun}>Новый забег</Btn><Btn onClick={showMenu}>В меню</Btn></> : <Btn variant="amber" onClick={closeModal}>Закрыть</Btn>}
+        {G.mode === "results" ? <><Btn variant="amber" onClick={enterHub}>В хаб</Btn><Btn onClick={startRun}>Новый забег</Btn></> : <Btn variant="amber" onClick={closeModal}>Закрыть</Btn>}
       </div>
     </Modal>
   );
@@ -217,7 +217,7 @@ function ResultsModal({ data }: { data: any }) {
         <span className="tot">ОТМЫТО</span><span className="tot">+{DL}{L.total}</span>
         <span>Всего отмыто</span><span>{DL}{meta.laundered}</span>
       </div>
-      <div className="mrow"><Btn onClick={() => openModal("biz")}>Бизнесы</Btn><Btn variant="amber" onClick={startRun}>Новый забег</Btn><Btn onClick={showMenu}>В меню</Btn></div>
+      <div className="mrow"><Btn onClick={() => openModal("biz")}>Бизнесы</Btn><Btn variant="amber" onClick={enterHub}>В хаб</Btn><Btn onClick={startRun}>Новый забег</Btn></div>
     </Modal>
   );
 }

@@ -149,6 +149,14 @@ export function hire(cls: string) {
 export function showMenu() {
   G.modal = null; G.mode = "menu"; G.paused = false; G.selItem = -1; newRun(true); notify();
 }
+/* Главное меню -> хаб (комната, где сидит банда) */
+export function enterHub() {
+  G.modal = null; G.mode = "hub"; G.paused = false; G.selItem = -1; G.riot = false; newRun(true); notify();
+}
+/* Дверь в хабе: запускает экран RIOT, а затем сам забег (см. RiotOverlay) */
+export function beginRiot() {
+  if (G.riot) return; G.riot = true; notify();
+}
 export function startRun() {
   if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) document.activeElement.blur();
   G.modal = null; newRun(false); G.mode = "run"; G.paused = false; G.speed = 1; G.selItem = -1; G.hitStop = 0; G.shake = 0; G.escArm = 0;

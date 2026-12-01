@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { initGame } from "./game/engine";
 import { ArenaView, Cards, Sidebar, TopBar } from "./ui/hud";
+import { Hub, RiotOverlay } from "./ui/Hub";
 import { MainMenu } from "./ui/MainMenu";
 import { ModalHost } from "./ui/modals";
 import { useGame } from "./ui/common";
@@ -16,20 +17,36 @@ export default function App() {
         <div className="loading-sub">ПОДКЛЮЧЕНИЕ К СЕТИ · WEST-1 · DIAL-IN…</div>
       </div>
     );
+  let screen;
   if (G.mode === "menu")
-    return (
+    screen = (
       <>
         <MainMenu />
         <ModalHost />
       </>
     );
+  else if (G.mode === "hub")
+    screen = (
+      <>
+        <Hub />
+        <ModalHost />
+      </>
+    );
+  else
+    screen = (
+      <div className="app">
+        <TopBar />
+        <ArenaView />
+        <Sidebar />
+        <Cards />
+        <ModalHost />
+      </div>
+    );
+  // RiotOverlay живёт на одном месте дерева, чтобы не перезапускаться при смене режима
   return (
-    <div className="app">
-      <TopBar />
-      <ArenaView />
-      <Sidebar />
-      <Cards />
-      <ModalHost />
-    </div>
+    <>
+      {screen}
+      {G.riot && <RiotOverlay />}
+    </>
   );
 }

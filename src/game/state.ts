@@ -6,7 +6,7 @@ import { isSheetClass, selectSheetFrame } from "./art/sheetLogic";
 export const G: any = {
   mode: "menu", run: null, speed: 1, paused: false, modal: null as null | { type: string; data?: any },
   hitStop: 0, shake: 0, t: 0, selItem: -1, escArm: 0, flash: 0, flashCol: "#fff0d0",
-  toastMsg: "", toastKey: 0, ver: 0, ready: false,
+  toastMsg: "", toastKey: 0, ver: 0, ready: false, riot: false,
 };
 export const SAVEKEY = "rogue_scavengers_save_v1";
 export const defaultMeta = () => ({ laundered: 0, biz: { laundry: 0, clinic: 0, pawn: 0, noodle: 0 }, bestDist: 0, runs: 0, sound: true, total: 0 });
