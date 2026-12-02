@@ -5,24 +5,36 @@ import { BIZ } from "../game/content";
 import { meta } from "../game/state";
 import { Snd } from "../game/audio";
 import { bizBuy, closeModal, enterHub, startRun } from "../game/economy";
-import { BIZ_MAX_LEVEL, BIZ_ORDER, BIZ_PLOTS, STREET_H, STREET_W, hitTestBizPlot, type BizId } from "../game/art/bizStreet";
-import { BIZ_POP_AT, bizCamera, bizShape, camAt, placePopup, polyPath, type BizCam } from "../game/art/bizView";
+import { BIZ_MAX_LEVEL, BIZ_ORDER, BIZ_PLOTS, STREET_H, STREET_W, hitTestBizPlot, type BizId, type BizPlotRect } from "../game/art/bizStreet";
+import { BIZ_POP_AT, bizCamera, camAt, placePopup, type BizCam } from "../game/art/bizView";
 import { Btn, useGame } from "./common";
 import { cn } from "../utils/cn";
 import { GlitchLayer, StreetScene, lines, lvOf, mkCanvas, reducedMotion, rectStyle, useBizScene } from "./bizScene";
 
 /* ===================== ПК: ВСЯ СВАЛКА НА ВЕСЬ ЭКРАН =====================
-   Улица занимает весь экран. Наводишь на здание — оно подсвечивается (остальное чуть темнеет) и появляется
-   название; кликаешь — под зданием открывается компактное окошко с улучшением. Прокачал — здание меняется через глитч.
+   Улица занимает весь экран. Наводишь на здание — оно берётся в жёлтые «уголки» с четырёх сторон (как на телефоне,
+   остальная улица не затемняется) и появляется название; кликаешь — под зданием открывается компактное окошко
+   с описанием и улучшением. Прокачал — здание меняется через глитч.
 
    Слои (снизу вверх): размытый фон-достройка (закрывает полосы сверху/снизу, если экран выше улицы) →
-   «мир» (улица, свет, глитч, подсветка; ездит за мышью на пару десятков пикселей, пока окошко закрыто) →
-   виньетка → шапка / панель зданий / окошко здания. */
+   «мир» (улица, свет, глитч; ездит за мышью на пару десятков пикселей, пока окошко закрыто) →
+   виньетка → «уголки» (едут вместе с миром, но лежат поверх виньетки) → шапка / панель зданий / окошко здания. */
 
-const SHAPES = Object.fromEntries(BIZ_ORDER.map((id) => [id, bizShape(id)])) as Record<BizId, ReturnType<typeof bizShape>>;
 /** Плашка с названием: у зданий, упирающихся в верх кадра, опускаем ниже — чтобы не уйти под шапку */
 const tagDrop = (plotY: number) => (plotY < 50 ? 90 : 26);
-const OUT = 600; // «внешний» прямоугольник затемнения выходит за кадр — края не светлеют
+
+/** Рамка для «уголков»: рамка здания (BIZ_PLOTS), чуть подтянутая внутрь кадра там, где здание упирается в его край.
+    Улица на ПК крупнее экрана (камера ездит за мышью), а сверху лежит шапка — без отступа уголки у края ушли бы за экран.
+    Курсор над зданием жёстко задаёт положение камеры (u = x/ширина кадра), поэтому запас считается заранее. */
+function bracketRect(p: BizPlotRect, cam: BizCam, vp: { w: number; h: number }): BizPlotRect {
+  const M = 20; // минимальный отступ от края картинки, px картинки
+  const top = Math.max(M, (72 - cam.maxY) / cam.s); // шапка ≈ 66 px
+  const right = M + (cam.w > vp.w ? (0.31 * (cam.w - vp.w)) / cam.s : 0); // самое правое здание наводится при u ≥ 0.69
+  const bottom = M + (cam.h > vp.h ? (0.5 * (cam.h - vp.h)) / cam.s : 0);
+  const x0 = Math.max(p.x, M), y0 = Math.max(p.y, top);
+  const x1 = Math.min(p.x + p.w, STREET_W - right), y1 = Math.min(p.y + p.h, STREET_H - bottom);
+  return { id: p.id, x: x0, y: y0, w: Math.max(80, x1 - x0), h: Math.max(80, y1 - y0) };
+}
 
 function useViewport() {
   const [vp, setVp] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
@@ -99,6 +111,7 @@ export function BizCity() {
   const [pinned, setPinned] = useState<BizId | null>(null);
 
   const worldRef = useRef<HTMLDivElement>(null);
+  const hlRef = useRef<HTMLDivElement>(null); // слой «уголков»: двигается вместе с миром, но лежит выше виньетки
   const backRef = useRef<HTMLCanvasElement>(null);
   const popRef = useRef<HTMLElement>(null);
   const srcRef = useRef<HTMLCanvasElement | null>(null);
@@ -114,8 +127,9 @@ export function BizCity() {
   const camRef = useRef({ x: 0, y: 0, tx: 0, ty: 0, u: 0.5, v: 0.5 });
   const mouse = useRef<{ x: number; y: number; ui: boolean } | null>(null);
   const applyCam = useCallback(() => {
-    const c = camRef.current, el = worldRef.current;
-    if (el) el.style.transform = `translate3d(${Math.round(c.x)}px, ${Math.round(c.y)}px, 0)`;
+    const c = camRef.current, t = `translate3d(${Math.round(c.x)}px, ${Math.round(c.y)}px, 0)`;
+    if (worldRef.current) worldRef.current.style.transform = t;
+    if (hlRef.current) hlRef.current.style.transform = t;
   }, []);
   const pickAt = useCallback((x: number, y: number): BizId | null => {
     const r = stageRef.current?.getBoundingClientRect();
@@ -199,12 +213,10 @@ export function BizCity() {
     if (id) open(id); else if (pinned) close();
   };
 
-  /* ---------- подсветка ---------- */
-  const lit = [hover, pinned].filter((v, i, a): v is BizId => !!v && a.indexOf(v) === i);
-  const litRef = useRef<BizId[]>([]);
-  if (lit.length) litRef.current = lit; // при затухании держим последнюю форму — без «моргания»
-  const hole = litRef.current.map((id) => polyPath(SHAPES[id])).join("");
-  const plot = hover ? BIZ_PLOTS.find((p) => p.id === hover)! : null;
+  /* ---------- подсветка: «уголки» ----------
+     Под курсором (или над кнопкой в панели зданий) — яркие уголки с названием; у здания с открытым окошком
+     уголки остаются, но тусклее и без плашки. */
+  const marks = BIZ_PLOTS.filter((p) => p.id === hover || p.id === pinned);
 
   return (
     <div className={cn("biz-screen bzc", hover && "hot")} role="dialog" aria-label="Улучшить Свалку" onMouseMove={onMove} onMouseLeave={() => { mouse.current = null; setHover(null); }} onClick={onClick}>
@@ -215,21 +227,27 @@ export function BizCity() {
           <StreetScene shown={shown} shownRef={shownRef} fxRef={fxRef} surgeRef={surge} imgs={imgs} stageRef={stageRef} onComposed={onComposed} />
           {BIZ_ORDER.map((id) => fx[id] && <GlitchLayer key={id} id={id} fx={fx[id]!} imgs={imgs} stageRef={stageRef} onDone={finish} />)}
           <div className="bz-fx bz-scan" />
-          {/* подсветка: всё, кроме выбранного здания, чуть темнеет; контур здания — янтарный */}
-          <svg className={cn("bzc-spot", lit.length > 0 && "on")} viewBox={`0 0 ${STREET_W} ${STREET_H}`} preserveAspectRatio="none" aria-hidden="true">
-            <path className="bzc-dim" fillRule="evenodd" d={`M${-OUT} ${-OUT}H${STREET_W + OUT}V${STREET_H + OUT}H${-OUT}Z${hole}`} />
-            {litRef.current.map((id) => <path key={id} className={cn("bzc-edge", id === hover ? "hot" : "pin")} d={polyPath(SHAPES[id])} />)}
-          </svg>
-          {plot && (
-            <div className="bz-brackets" style={rectStyle(plot)} key={plot.id}>
-              <i /><i /><i /><i />
-              <span style={{ top: `${(tagDrop(plot.y) / plot.h) * 100}%` }}><b>{BIZ[plot.id].name}</b><em>{shown[plot.id] === 0 ? "ЗАКРЫТО" : shown[plot.id] >= BIZ_MAX_LEVEL ? "МАКС · LV.3" : `LV.${shown[plot.id]}`}</em></span>
-            </div>
-          )}
         </div>
       </div>
 
       <div className="bzc-vig" aria-hidden="true" />
+
+      {/* подсветка зданий: жёлтые уголки с четырёх сторон (та же рамка BIZ_PLOTS, что и на телефоне) */}
+      <div ref={hlRef} className="bzc-hl" style={{ width: cam.w, height: cam.h }} aria-hidden="true">
+        {marks.map((plot) => {
+          const hot = plot.id === hover, lv = shown[plot.id], r = bracketRect(plot, cam, vp);
+          return (
+            <div key={plot.id} className={cn("bz-brackets", !hot && "pin")} style={rectStyle(r)}>
+              <i /><i /><i /><i />
+              {hot && (
+                <span style={{ top: `${(Math.max(8, tagDrop(plot.y) - (r.y - plot.y)) / r.h) * 100}%` }}>
+                  <b>{BIZ[plot.id].name}</b><em>{lv === 0 ? "ЗАКРЫТО" : lv >= BIZ_MAX_LEVEL ? "МАКС · LV.3" : `LV.${lv}`}</em>
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
 
       <header className="bzc-head" data-ui>
         <h2>УЛУЧШИТЬ СВАЛКУ</h2>
