@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getMenuIntroState, MENU_SUBTITLE, MENU_TIMING } from "../game/menuIntro";
 import { enterHub } from "../game/economy";
+import { Snd } from "../game/audio";
 import { meta } from "../game/state";
 import { Btn } from "./common";
 import keyart from "../assets/keyart.jpg";
@@ -32,6 +33,7 @@ export function MainMenu() {
     reducedMotion ? MENU_TIMING.buttonsAtMs + 600 : 0,
   );
 
+  const [leaving, setLeaving] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
   const skipOffsetRef = useRef(0);
@@ -208,6 +210,14 @@ export function MainMenu() {
     return () => cancelAnimationFrame(raf);
   }, [reducedMotion]);
 
+  // «Начать / Продолжить»: сначала экран гаснет как старый телевизор, затем открывается хаб
+  const startGame = () => {
+    if (leaving) return;
+    setLeaving(true);
+    Snd.init(); Snd.resume(); Snd.zap();
+    window.setTimeout(enterHub, reducedMotion ? 120 : 640);
+  };
+
   const skipIntro = () => {
     if (!intro.complete && skipOffsetRef.current === 0) {
       skipOffsetRef.current = MENU_TIMING.buttonsAtMs + 400;
@@ -218,12 +228,12 @@ export function MainMenu() {
   return (
     <main
       ref={screenRef}
-      className="menu-screen"
+      className={cn("menu-screen", leaving && "is-leaving")}
       onClick={skipIntro}
     >
       <img
         src={keyart}
-        alt="Rogue Scavengers — киберпанк-арена"
+        alt="Rogue Riot — киберпанк-арена"
         referrerPolicy="no-referrer"
         className="menu-art"
       />
@@ -238,7 +248,7 @@ export function MainMenu() {
 
       <div className="menu-hero">
         <h1 className={cn("menu-title", intro.showTitle && "is-boom")}>
-          <span>ROGUE</span> SCAVENGERS
+          <span>ROGUE</span> RIOT
         </h1>
         <p
           className={cn("menu-typed", intro.typingStarted && "is-visible")}
@@ -263,7 +273,7 @@ export function MainMenu() {
           variant="amber"
           className="btn-xl"
           data-start="true"
-          onClick={enterHub}
+          onClick={startGame}
         >
           ▶ {hasProgress ? "Продолжить" : "Начать игру"}
         </Btn>

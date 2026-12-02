@@ -7,7 +7,7 @@ export interface Box { x: number; y: number; w: number; h: number }
 
 export const pctX = (x: number) => (x / IW) * 100 + "%";
 export const pctY = (y: number) => (y / IH) * 100 + "%";
-export const boxStyle = (b: Box) => ({ left: pctX(b.x), top: pctY(b.y), width: (b.w / IW) * 100 + "%", height: (b.h / IH) * 100 + "%" });
+export const boxStyle = (b: Box, W = IW, H = IH) => ({ left: (b.x / W) * 100 + "%", top: (b.y / H) * 100 + "%", width: (b.w / W) * 100 + "%", height: (b.h / H) * 100 + "%" });
 export const poly = (pts: Pt[]) => pts.map(([x, y]) => `${(x / IW) * 100}% ${(y / IH) * 100}%`).join(", ");
 
 /* Hulk-полигоны размечены на кропе с масштабом 1.4 и началом (100,200) */
@@ -45,10 +45,8 @@ export const HUB_CHARS: HubChar[] = [
 /* Дверь «SECTOR WEST-1» */
 export const DOOR: Box = { x: 1010, y: 150, w: 268, h: 282 };
 
-/* Подложка под гантелю Громилы и руку, которая качает штангу */
-export const HULK_PLATE: Box = { x: 560, y: 276, w: 130, h: 92 };
-export const HULK_ARM: Pt[] = H([[662,160],[700,130],[780,125],[805,150],[808,195],[765,222],[756,262],[748,300],[730,322],[700,326],[676,300],[672,255],[690,222],[664,195]]);
-export const HULK_ELBOW: Pt = [600, 425];
+/* Жёлтая лампочка на локте киберруки Громилы (центр, в координатах картинки) */
+export const HULK_BULB: Pt = [424.5, 404];
 
 /* Экраны, на которых «шумят помехи» */
 export interface ScreenRect extends Box { kind: "riot" | "cyan" | "info" | "city"; k: number }
@@ -64,4 +62,37 @@ export const SCREENS: ScreenRect[] = [
   { x: 1716, y: 317, w: 91, h: 67, kind: "city", k: 1.1 },
   { x: 628, y: 200, w: 72, h: 93, kind: "cyan", k: 1.2 },
   { x: 771, y: 236, w: 83, h: 70, kind: "cyan", k: 1.2 },
+];
+
+/* ====================== ВЕРТИКАЛЬНЫЙ ХАБ (мобильная версия) ======================
+   Координаты — в пикселях картинки hub_mobile (768×1360). Если заменишь картинку
+   на другую — подправь полигоны/экраны/лампы ниже. */
+export const MW = 768;
+export const MH = 1360;
+
+export interface MobileChar { id: CharId; cls: string; poly: Pt[]; tag: Pt }
+export const M_CHARS: MobileChar[] = [
+  { id: "rat", cls: "rat", tag: [400, 340],
+    poly: [[360,420],[372,365],[395,350],[420,355],[438,385],[445,420],[440,470],[438,520],[440,570],[445,588],[385,590],[375,520],[368,470]] },
+  { id: "hulk", cls: "hulk", tag: [130, 545],
+    poly: [[40,640],[50,580],[70,552],[100,560],[115,600],[150,590],[155,572],[190,568],[222,580],[222,615],[200,640],[190,690],[230,700],[230,720],[190,740],[190,780],[160,800],[130,830],[110,880],[60,880],[50,830],[55,790],[38,720],[34,670]] },
+  { id: "runner", cls: "runner", tag: [320, 560],
+    poly: [[250,690],[255,650],[280,620],[310,598],[318,570],[345,565],[365,585],[368,610],[385,625],[392,680],[385,712],[330,715],[265,712]] },
+  { id: "cutter", cls: "cutter", tag: [610, 590],
+    poly: [[480,700],[490,690],[525,685],[560,720],[600,730],[625,690],[650,640],[690,610],[725,615],[745,650],[750,700],[740,760],[705,785],[640,800],[615,790],[570,765],[515,745],[480,735]] },
+];
+
+export const M_DOOR: Box = { x: 432, y: 278, w: 128, h: 272 };
+export const M_HULK_BULB: Pt = [56, 660];
+
+export const M_SCREENS: ScreenRect[] = [
+  { x: 600, y: 238, w: 122, h: 112, kind: "riot", k: 1 },
+  { x: 725, y: 238, w: 43, h: 60, kind: "info", k: 0.8 },
+  { x: 725, y: 302, w: 43, h: 50, kind: "info", k: 0.8 },
+  { x: 725, y: 358, w: 43, h: 48, kind: "city", k: 1.1 },
+  { x: 600, y: 396, w: 62, h: 48, kind: "cyan", k: 1 },
+  { x: 670, y: 396, w: 50, h: 44, kind: "cyan", k: 1 },
+  { x: 725, y: 410, w: 43, h: 45, kind: "city", k: 1.1 },
+  { x: 213, y: 272, w: 50, h: 115, kind: "cyan", k: 1.2 },
+  { x: 300, y: 332, w: 42, h: 70, kind: "cyan", k: 1.2 },
 ];

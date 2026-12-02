@@ -33,7 +33,7 @@ export function TopBar() {
         <Sigil />
         <div className="leading-none">
           <div className="logo-a">ROGUE</div>
-          <div className="logo-b">SCAVENGERS</div>
+          <div className="logo-b">RIOT</div>
         </div>
       </div>
       <Chip label="КРЕДИТЫ" tone="text-[#e8c25a]">{DL}{r.cash}</Chip>
@@ -47,7 +47,7 @@ export function TopBar() {
       <Chip label="ВРЕМЯ" hide>{m}:{s < 10 ? "0" : ""}{s}</Chip>
       <div className="grow" />
       <Btn variant="amber" disabled={!run} onClick={() => openModal("hire")}>+ Нанять</Btn>
-      <Btn onClick={() => openModal("biz")}>Бизнесы</Btn>
+      <Btn onClick={() => openModal("biz")}>Улучшить Свалку</Btn>
       <Btn disabled={!run} on={G.speed === 2} onClick={toggleSpeed}>{G.speed}x</Btn>
       <Btn variant={G.paused ? "green" : undefined} disabled={!run} onClick={togglePause}>{G.paused ? "Продолжить" : "Пауза"}</Btn>
       <Btn onClick={toggleSound}>Звук: {meta.sound ? "вкл" : "выкл"}</Btn>

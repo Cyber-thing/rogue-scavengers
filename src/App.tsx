@@ -12,7 +12,7 @@ export default function App() {
   if (!G.ready || !G.run)
     return (
       <div className="loading">
-        <div className="loading-title">ROGUE <b>SCAVENGERS</b></div>
+        <div className="loading-title">ROGUE <b>RIOT</b></div>
         <div className="loading-bar"><i /></div>
         <div className="loading-sub">ПОДКЛЮЧЕНИЕ К СЕТИ · WEST-1 · DIAL-IN…</div>
       </div>

@@ -113,7 +113,7 @@ function BizModal() {
 
   return (
     <Modal wide>
-      <h2>ВАШИ БИЗНЕСЫ</h2>
+      <h2>УЛУЧШИТЬ СВАЛКУ</h2>
       <div className="mod-line">
         Отмытые деньги: <b className="text-[#e0a43a] text-[17px]">{DL}{meta.laundered}</b>
         <span className="dim"> — кликни по зданию на улице, чтобы купить или улучшить (действует со следующего забега)</span>
@@ -217,7 +217,7 @@ function ResultsModal({ data }: { data: any }) {
         <span className="tot">ОТМЫТО</span><span className="tot">+{DL}{L.total}</span>
         <span>Всего отмыто</span><span>{DL}{meta.laundered}</span>
       </div>
-      <div className="mrow"><Btn onClick={() => openModal("biz")}>Бизнесы</Btn><Btn variant="amber" onClick={enterHub}>В хаб</Btn><Btn onClick={startRun}>Новый забег</Btn></div>
+      <div className="mrow"><Btn onClick={() => openModal("biz")}>Улучшить Свалку</Btn><Btn variant="amber" onClick={enterHub}>В хаб</Btn><Btn onClick={startRun}>Новый забег</Btn></div>
     </Modal>
   );
 }

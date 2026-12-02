@@ -80,7 +80,7 @@ export const PANIC_SHOUTS = ["СБ!", "БЕГИТЕ!", "А-А-А!", "ОХРАН�
 export const WARDEN_NAMES = ["", "", "Служба безопасности в районе", "Корпоративный дозор", "Штурмовые отряды Slayer", "Полная блокировка"];
 
 export const LORE = {
-  title: "ROGUE SCAVENGERS",
+  title: "ROGUE RIOT",
   sub: "ROGUELITE О БАНДЕ SCAVENGER KINGDOM",
   intro: "Корпорации держат город на сетевом поводке. Ты — банда скавенджеров: грабишь точки Agogee, Fusion и Intercell, пока WARDEN не закрыл квартал.",
 };

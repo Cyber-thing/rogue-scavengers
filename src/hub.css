@@ -15,14 +15,20 @@
 .fx-noise { mix-blend-mode: screen; opacity: .75; }
 .fx-dust { mix-blend-mode: screen; }
 
-/* ---------- Громила качает гантель ---------- */
-.hulk-arm { inset: 0; background-repeat: no-repeat; background-size: 100% 100%; animation: hulkCurl 3.4s cubic-bezier(.45, 0, .55, 1) infinite; will-change: transform; }
-.hulk-plate { image-rendering: auto; }
-@keyframes hulkCurl {
-  0%   { transform: rotate(5deg); }
-  42%  { transform: rotate(-9deg); }
-  52%  { transform: rotate(-9.5deg); }
-  100% { transform: rotate(5deg); }
+/* ---------- Лёгкий шум по всему кадру и редкие помехи ---------- */
+.fx-static { opacity: .9; mix-blend-mode: screen; image-rendering: auto; }
+.hub-stage[data-glitch] .hub-bg { transform: translate(var(--gx, 0), var(--gy, 0)) scale(1.012); filter: brightness(1.12) contrast(1.12) saturate(1.2); }
+
+/* ---------- Жёлтая лампочка на локте киберруки Громилы ---------- */
+.elbow-bulb { transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(255, 222, 120, .95) 0%, rgba(255, 168, 40, .5) 34%, transparent 72%); animation: bulbBlink 6.3s steps(1) infinite; }
+.elbow-dim { transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(10, 6, 2, .8) 35%, rgba(10, 6, 2, 0) 78%); opacity: 0; animation: bulbDim 6.3s steps(1) infinite; }
+@keyframes bulbBlink {
+  0%, 100% { opacity: .9 } 14% { opacity: .35 } 14.8% { opacity: .95 } 15.6% { opacity: .5 } 16.6% { opacity: .9 }
+  52% { opacity: .9 } 52.4% { opacity: .2 } 54.6% { opacity: .9 } 81% { opacity: .55 } 81.8% { opacity: .9 }
+}
+@keyframes bulbDim {
+  0%, 100% { opacity: 0 } 14% { opacity: .6 } 14.8% { opacity: 0 } 15.6% { opacity: .45 } 16.6% { opacity: 0 }
+  52% { opacity: 0 } 52.4% { opacity: .85 } 54.6% { opacity: 0 } 81% { opacity: .35 } 81.8% { opacity: 0 }
 }
 
 /* ---------- Лампы ---------- */
@@ -186,6 +192,33 @@
 @keyframes riotOn { 0% { opacity: 0 } 8% { opacity: 1 } 12% { opacity: .1 } 18% { opacity: .9 } 22% { opacity: 0 } 30% { opacity: 0 } 33% { opacity: 1 } 40% { opacity: .35 } 46% { opacity: 1 } 55% { opacity: .6 } 60% { opacity: 1 } 100% { opacity: 1 } }
 @keyframes riotHum { from { filter: drop-shadow(0 0 5px #ff3a2e) drop-shadow(0 0 18px #ff1408) drop-shadow(0 0 44px #c00000) } to { filter: drop-shadow(0 0 9px #ff5a4e) drop-shadow(0 0 34px #ff1408) drop-shadow(0 0 90px #e00000) } }
 
+/* ---------- Вертикальная раскладка (мобильная версия) ---------- */
+.hub-stage.portrait { width: min(100vw, calc(100vh * 768 / 1360)); width: min(100vw, calc(100dvh * 768 / 1360)); aspect-ratio: 768 / 1360; }
+.hub-stage.portrait .hub-bg { object-fit: fill; }
+.m-hl-svg { inset: 0; width: 100%; height: 100%; overflow: visible; }
+.m-hl { fill: rgba(255, 190, 110, .13); stroke: #ffb347; stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; opacity: 0; transition: opacity .22s ease; filter: drop-shadow(0 0 5px rgba(255, 179, 71, .9)); mix-blend-mode: screen; }
+.m-hl.on { opacity: 1; animation: hlPulse 1.4s ease-in-out infinite alternate; }
+.m-lock { fill: rgba(6, 9, 14, .86); filter: blur(1.4px); }
+.hub.is-portrait .name-tag { font-size: 9px; padding: .3em .6em; }
+.hub.is-portrait .name-tag small { display: block; margin: .2em 0 0; }
+.hub.is-portrait .door-label { font-size: 11px; }
+.hub.is-portrait .hub-tag { left: 12px; top: 10px; }
+.hub.is-portrait .hub-tag span { font-size: 14px; }
+.hub.is-portrait .hub-cash { right: 12px; top: 10px; padding: 4px 10px; }
+.hub.is-portrait .hub-hint { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); width: 92%; text-align: center; white-space: normal; letter-spacing: .12em; font-size: 9px; line-height: 1.5; }
+.hub.is-portrait .hub-bottom { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
+.hub.is-portrait .hub-corner { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+.hub.is-portrait .hub-corner.l { left: 12px; } .hub.is-portrait .hub-corner.r { right: 12px; }
+.hub.is-portrait .dossier { bottom: 2%; }
+
 @media (prefers-reduced-motion: reduce) {
-  .hulk-arm, .lamp-glow, .lamp-dim, .lamp-a-room, .fx-grain, .fx-roll, .face-light i, .eye-light, .riot-glow { animation: none !important; }
+  .elbow-bulb, .elbow-dim, .lamp-glow, .lamp-dim, .lamp-a-room, .fx-grain, .fx-roll, .face-light i, .eye-light, .riot-glow { animation: none !important; }
 }
+
+/* ---------- Главное меню → хаб: экран гаснет как старый телевизор ---------- */
+.menu-screen.is-leaving { animation: crtOff .62s cubic-bezier(.6, 0, .8, .4) forwards; pointer-events: none; }
+.menu-screen.is-leaving .menu-art { animation: none; }
+.hub-inner { animation: hubOn .5s ease-out backwards; }
+.hub.is-riot .hub-inner { animation: crtOff .62s cubic-bezier(.6, 0, .8, .4) forwards; }
+@keyframes hubOn { from { opacity: 0; filter: brightness(2.2); } to { opacity: 1; filter: brightness(1); } }
+@media (prefers-reduced-motion: reduce) { .hub-inner { animation: none; } .menu-screen.is-leaving { animation-duration: .01s; } }
