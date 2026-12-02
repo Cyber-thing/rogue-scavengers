@@ -193,8 +193,31 @@
 @keyframes riotHum { from { filter: drop-shadow(0 0 5px #ff3a2e) drop-shadow(0 0 18px #ff1408) drop-shadow(0 0 44px #c00000) } to { filter: drop-shadow(0 0 9px #ff5a4e) drop-shadow(0 0 34px #ff1408) drop-shadow(0 0 90px #e00000) } }
 
 /* ---------- Вертикальная раскладка (мобильная версия) ---------- */
-.hub-stage.portrait { width: min(100vw, calc(100vh * 768 / 1360)); width: min(100vw, calc(100dvh * 768 / 1360)); aspect-ratio: 768 / 1360; }
-.hub-stage.portrait .hub-bg { object-fit: fill; }
+/* vert.png (768×1360) занимает ВЕСЬ экран: сцена всегда закрывает его целиком (cover), без чёрных полос и
+   без искажений — ширина берётся большей из «по ширине» и «по высоте» экрана. Если экран у́же кадра, лишнее по
+   бокам скрыто и «досматривается» свайпом (--pan задаёт JS, см. usePan). По вертикали центр смещён к бойцам. */
+.hub.is-portrait .hub-inner { container-type: size; }
+.hub.is-portrait .hub-backdrop { display: none; }
+/* ВАЖНО: класс сцены — именно «vert», а не «portrait»: в index.css есть глобальное .portrait (портрет юнита в HUD:
+   max-height: 108px и т.п.) — из-за него вертикальная картинка раньше сплющивалась в узкую полоску. */
+.hub-stage.vert {
+  position: absolute; left: 50%; top: 42%;
+  width: max(100vw, calc(100vh * 768 / 1360));
+  width: max(100vw, calc(100dvh * 768 / 1360));
+  width: max(100cqw, calc(100cqh * 768 / 1360)); /* размер хаба, а не окна: учитывает панели браузера */
+  aspect-ratio: 768 / 1360;
+  transform: translate(calc(-50% + var(--pan, 0px)), -42%);
+  touch-action: none; box-shadow: none;
+}
+.hub-stage.vert .hub-bg { object-fit: fill; }
+/* Свет потолочных ламп: на ПК верхний край пятна уходит за кадр, а в вертикальной картинке лампы ниже —
+   поэтому пятно здесь симметричное и полностью гаснет к краям блока (иначе виден «купол» с резкой границей). */
+.hub-stage.vert .lamp-a-glow { background: radial-gradient(ellipse closest-side, rgba(255, 196, 96, .55), rgba(255, 150, 50, .2) 40%, transparent 100%); }
+.hub-stage.vert .lamp-b-glow { background: radial-gradient(ellipse closest-side, rgba(255, 190, 90, .48), rgba(255, 150, 50, .16) 40%, transparent 100%); }
+/* лёгкое затемнение сверху и снизу, чтобы кнопки и подписи читались поверх картинки */
+.hub.is-portrait .hub-inner::before, .hub.is-portrait .hub-inner::after { content: ""; position: absolute; left: 0; right: 0; z-index: 25; pointer-events: none; }
+.hub.is-portrait .hub-inner::before { top: 0; height: calc(76px + env(safe-area-inset-top, 0px)); background: linear-gradient(180deg, rgba(0, 0, 0, .6), transparent); }
+.hub.is-portrait .hub-inner::after { bottom: 0; height: calc(210px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(0deg, rgba(0, 0, 0, .78), rgba(0, 0, 0, .42) 58%, transparent); }
 .m-hl-svg { inset: 0; width: 100%; height: 100%; overflow: visible; }
 .m-hl { fill: rgba(255, 190, 110, .13); stroke: #ffb347; stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; opacity: 0; transition: opacity .22s ease; filter: drop-shadow(0 0 5px rgba(255, 179, 71, .9)); mix-blend-mode: screen; }
 .m-hl.on { opacity: 1; animation: hlPulse 1.4s ease-in-out infinite alternate; }
@@ -202,14 +225,16 @@
 .hub.is-portrait .name-tag { font-size: 9px; padding: .3em .6em; }
 .hub.is-portrait .name-tag small { display: block; margin: .2em 0 0; }
 .hub.is-portrait .door-label { font-size: 11px; }
-.hub.is-portrait .hub-tag { left: 12px; top: 10px; }
+.hub.is-portrait .hub-tag { left: calc(12px + env(safe-area-inset-left, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); }
 .hub.is-portrait .hub-tag span { font-size: 14px; }
-.hub.is-portrait .hub-cash { right: 12px; top: 10px; padding: 4px 10px; }
+.hub.is-portrait .hub-cash { right: calc(12px + env(safe-area-inset-right, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); padding: 4px 10px; background: #0a1017e6; }
 .hub.is-portrait .hub-hint { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); width: 92%; text-align: center; white-space: normal; letter-spacing: .12em; font-size: 9px; line-height: 1.5; }
 .hub.is-portrait .hub-bottom { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
 .hub.is-portrait .hub-corner { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
-.hub.is-portrait .hub-corner.l { left: 12px; } .hub.is-portrait .hub-corner.r { right: 12px; }
-.hub.is-portrait .dossier { bottom: 2%; }
+.hub.is-portrait .hub-corner.l { left: calc(12px + env(safe-area-inset-left, 0px)); } .hub.is-portrait .hub-corner.r { right: calc(12px + env(safe-area-inset-right, 0px)); }
+/* на телефоне досье — нижняя шторка поверх экрана (а не внутри сцены, которая шире экрана) */
+.hub-inner > .dossier { position: absolute; }
+.hub.is-portrait .dossier { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); max-height: calc(100% - 96px); overflow-y: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   .elbow-bulb, .elbow-dim, .lamp-glow, .lamp-dim, .lamp-a-room, .fx-grain, .fx-roll, .face-light i, .eye-light, .riot-glow { animation: none !important; }
