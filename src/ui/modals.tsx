@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from "react";
-import { BAL, DL } from "../game/consts";
-import { BIZ, CLASSES } from "../game/content";
+import { useState } from "react";
+import { DL } from "../game/consts";
+import { CLASSES } from "../game/content";
 import { aliveUnits, meta } from "../game/state";
-import { bizBuy, closeModal, enterHub, hire, openModal, startRun } from "../game/economy";
-import { BIZ_ORDER, BizId, STREET_H, STREET_W, drawBizStreet, hitTestBizPlot } from "../game/art/bizStreet";
+import { closeModal, enterHub, hire, openModal, startRun } from "../game/economy";
 import portraitRat from "../assets/images/portrait_rat_1795772298965.jpg";
 import portraitHulk from "../assets/images/portrait_hulk_1795772297781.jpg";
 import portraitRunner from "../assets/images/portrait_runner_1795772299291.jpg";
 import portraitCutter from "../assets/images/portrait_cutter_1795772300358.jpg";
 import { Btn, Modal, useGame } from "./common";
+import { BizModal } from "./BizScreen";
 import { cn } from "../utils/cn";
 
 const CLASS_PORTRAITS: Record<string, string> = {
@@ -68,119 +68,6 @@ function HireModal() {
         })}
       </div>
       <div className="mrow"><Btn onClick={closeModal}>Закрыть</Btn></div>
-    </Modal>
-  );
-}
-
-function BizModal() {
-  const G = useGame();
-  const [selectedId, setSelectedId] = useState<BizId>("laundry");
-  const [hoveredId, setHoveredId] = useState<BizId | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const selRef = useRef(selectedId);
-  const hovRef = useRef(hoveredId);
-  selRef.current = selectedId;
-  hovRef.current = hoveredId;
-
-  useEffect(() => {
-    let raf = 0;
-    const started = performance.now();
-    const renderStreet = (now: number) => {
-      raf = requestAnimationFrame(renderStreet);
-      const c = canvasRef.current;
-      if (!c) return;
-      const ctx = c.getContext("2d");
-      if (!ctx) return;
-      drawBizStreet(ctx, (now - started) / 1000, meta.biz, selRef.current, hovRef.current);
-    };
-    raf = requestAnimationFrame(renderStreet);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-
-  const pickAt = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const c = canvasRef.current;
-    if (!c) return null;
-    const rect = c.getBoundingClientRect();
-    if (!rect.width || !rect.height) return null;
-    const nx = (e.clientX - rect.left) / rect.width;
-    const ny = (e.clientY - rect.top) / rect.height;
-    return hitTestBizPlot(nx, ny);
-  };
-
-  const B = BIZ[selectedId];
-  const lv = meta.biz[selectedId] || 0;
-  const cost = lv < 3 ? BAL.UPG[lv] : 0;
-
-  return (
-    <Modal wide>
-      <h2>УЛУЧШИТЬ СВАЛКУ</h2>
-      <div className="mod-line">
-        Отмытые деньги: <b className="text-[#e0a43a] text-[17px]">{DL}{meta.laundered}</b>
-        <span className="dim"> — кликни по зданию на улице, чтобы купить или улучшить (действует со следующего забега)</span>
-      </div>
-
-      <div className="biz-street-wrap">
-        <canvas
-          ref={canvasRef}
-          width={STREET_W}
-          height={STREET_H}
-          data-testid="biz-street-canvas"
-          className={cn("biz-street-cv", hoveredId && "cursor-pointer")}
-          onMouseMove={(e) => setHoveredId(pickAt(e))}
-          onMouseLeave={() => setHoveredId(null)}
-          onClick={(e) => {
-            const hit = pickAt(e);
-            if (hit) setSelectedId(hit);
-          }}
-        />
-      </div>
-
-      <div className="biz-tabs" role="tablist" aria-label="Выбор здания">
-        {BIZ_ORDER.map((id) => {
-          const item = BIZ[id];
-          const curLv = meta.biz[id] || 0;
-          const active = selectedId === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              className={cn("biz-tab", active && "active", curLv === 0 && "inactive")}
-              onClick={() => setSelectedId(id)}
-            >
-              <span className="biz-tab-name">{item.name}</span>
-              <span className="biz-tab-lv">{curLv === 0 ? "Закрыто" : `Lv.${curLv}/3`}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="biz-detail">
-        <div className="biz-detail-info">
-          <div className="biz-detail-head">
-            <h3>{B.name}</h3>
-            <div className="pips">{[0, 1, 2].map((i) => <i key={i} className={i < lv ? "on" : ""} />)}</div>
-            <span className="biz-stage-tag">{lv === 0 ? "Участок закрыт" : `Уровень ${lv}/3`}</span>
-          </div>
-          <p className="lore">{B.blurb}</p>
-          <p className="biz-eff">{lv === 0 ? "Здание пока не открыто на улице." : B.eff(lv)}</p>
-          <p className="nx">{lv < 3 ? `▶ Следующий уровень: ${B.eff(lv + 1)}` : "▶ МАКСИМАЛЬНЫЙ УРОВЕНЬ"}</p>
-        </div>
-        <div className="biz-detail-act">
-          {lv < 3 ? (
-            <Btn variant="amber" className="btn-xl" disabled={meta.laundered < cost} onClick={() => bizBuy(selectedId)}>
-              {lv === 0 ? `Купить ${DL}${cost}` : `Улучшить ${DL}${cost}`}
-            </Btn>
-          ) : (
-            <Btn disabled>Максимум</Btn>
-          )}
-        </div>
-      </div>
-
-      <div className="mrow">
-        {G.mode === "results" ? <><Btn variant="amber" onClick={enterHub}>В хаб</Btn><Btn onClick={startRun}>Новый забег</Btn></> : <Btn variant="amber" onClick={closeModal}>Закрыть</Btn>}
-      </div>
     </Modal>
   );
 }

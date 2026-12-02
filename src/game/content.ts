@@ -69,7 +69,7 @@ export const BIZ: Record<string, BizDef> = {
     eff: (l) => (l >= 1 ? "Резак доступен" : "Резак закрыт") + " · расходники ×" + BAL.CLINIC_POWER[l] },
   pawn: { name: "Скупка «Хлам»", sign: "ХЛАМ", blurb: "Скупка краденого и гараж на задворках.",
     eff: (l) => "Награда за грабёж +" + Math.round(BAL.PAWN_LOOT[l] * 100) + "% · старт " + DL + (BAL.START_CASH + BAL.PAWN_CASH[l]) },
-  noodle: { name: "Лапшичная «Мао»", sign: "ЛАПША", blurb: "Здесь сплетничают все — от курьеров до клерков.",
+  noodle: { name: "Бар «Ржавый Пёс»", sign: "BAR", blurb: "Бар на задворках: здесь сплетничают все — от курьеров до клерков.",
     eff: (l) => "Редкие предметы +" + Math.round(BAL.NOODLE_RARE[l] * 100) + "% · старт REP " + (BAL.START_REP + BAL.NOODLE_REP[l]) },
 };
 

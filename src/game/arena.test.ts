@@ -4,13 +4,13 @@ import { getCharMetrics, getPose, POSE_FRAMES, poseOf, SW, SH } from "./art/pose
 import { drawChar, LOOKS, profileOf, CLASS_VARIANTS, CIV_LOOKS } from "./art/characters.ts";
 import { Px } from "./art/px.ts";
 import { BAL } from "./consts.ts";
-import { CLASSES, NAMES_F, NAMES_M } from "./content.ts";
+import { BIZ, CLASSES, NAMES_F, NAMES_M } from "./content.ts";
 import { getMenuIntroState, MENU_SUBTITLE, MENU_TIMING } from "./menuIntro.ts";
 import { shopForIndoorUnit } from "./shopLogic.ts";
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
-import { BIZ_PLOTS, BIZ_ORDER, describeBizStage, hitTestBizPlot } from "./art/bizStreet.ts";
+import { BIZ_MAX_LEVEL, BIZ_ORDER, BIZ_PLOTS, BIZ_STAGES, BIZ_ZONES, STREET_H, STREET_W, describeBizStage, hitTestBizPlot, pointInPoly, zoneAt } from "./art/bizStreet.ts";
 import {
   getSheetGearAnchors,
   hasDedicatedWalkSheet,
@@ -212,14 +212,24 @@ test("shopForIndoorUnit keeps looting characters visible inside open shops and c
   assert.equal(shopForIndoorUnit({ dead: false, x: 315, y: 132, lootShop: shop }, r), null);
 });
 
-test("interactive business street maps plots accurately and evolves buildings across Lv.0..3", () => {
+test("business street maps zones to buildings and evolves images across Lv.0..3 (4 levels = 4 pictures)", () => {
   assert.equal(BIZ_PLOTS.length, 4);
+  assert.equal(BIZ_STAGES, 4);
+  assert.equal(BAL.UPG.length, BIZ_MAX_LEVEL, "one price per upgrade step");
+  assert.equal(BAL.UPG.length + 1, BIZ_STAGES, "closed + every upgrade step must have its own picture");
   for (const id of BIZ_ORDER) {
     const plot = BIZ_PLOTS.find((p) => p.id === id)!;
-    const hit = hitTestBizPlot((plot.x + plot.w / 2) / 640, (plot.y + plot.h / 2) / 220);
+    assert.equal(zoneAt(plot.x + plot.w / 2, plot.y + plot.h / 2), id, "plot centre belongs to its own zone");
+    const hit = hitTestBizPlot((plot.x + plot.w / 2) / STREET_W, (plot.y + plot.h / 2) / STREET_H);
     assert.equal(hit, id);
   }
   assert.equal(hitTestBizPlot(0.001, 0.001), null);
+  // зоны покрывают кадр без дыр: любая точка принадлежит ровно одному зданию
+  for (let y = 5; y < STREET_H; y += 37) for (let x = 5; x < STREET_W; x += 41) {
+    const owners = BIZ_ORDER.filter((id) => pointInPoly(x, y, BIZ_ZONES[id]));
+    assert.equal(owners.length, 1, `point ${x},${y} owned by ${owners.join(",")}`);
+  }
+  assert.equal(BIZ.noodle.name, "Бар «Ржавый Пёс»");
 
   const s0 = describeBizStage(0);
   const s1 = describeBizStage(1);
@@ -227,12 +237,16 @@ test("interactive business street maps plots accurately and evolves buildings ac
   const s3 = describeBizStage(3);
   assert.equal(s0.active, false);
   assert.equal(s0.hasNeonSign, false);
+  assert.equal(s0.image, 0);
+  assert.equal(s3.image, 3);
   assert.equal(s1.active, true);
   assert.equal(s1.hasNeonSign, true);
   assert.equal(s1.hasUpperFloor, false);
+  assert.equal(s1.levelBadge, false);
   assert.equal(s2.hasUpperFloor, true);
   assert.equal(s2.hasStreetProp, true);
   assert.equal(s2.hasRooftopHolo, false);
+  assert.equal(s2.levelBadge, true);
   assert.equal(s3.hasRooftopHolo, true);
 });
 

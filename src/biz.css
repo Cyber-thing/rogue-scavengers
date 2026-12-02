@@ -1,0 +1,94 @@
+/* ======================= ЭКРАН «УЛУЧШИТЬ СВАЛКУ» ======================= */
+.biz-screen { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: #04070b; color: var(--txt); overflow: hidden; animation: fade .18s; }
+.biz-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; image-rendering: auto; }
+.biz-screen::before { content: ""; position: absolute; inset: 0; z-index: 0; background: radial-gradient(ellipse at 50% 40%, rgba(3, 5, 9, .5), rgba(2, 4, 7, .86)); pointer-events: none; }
+
+.biz-head { position: relative; z-index: 2; flex: none; display: flex; align-items: center; gap: 14px; padding: 8px 14px; flex-wrap: wrap;
+  background: linear-gradient(180deg, #0f1822ee, #091017cc); border-bottom: 1px solid var(--line); box-shadow: 0 6px 22px #0008; }
+.biz-head::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: linear-gradient(90deg, transparent, var(--amber), transparent); opacity: .5; }
+.biz-head h2 { margin: 0; font-family: var(--f-head); font-weight: 800; font-size: 20px; letter-spacing: .12em; color: var(--amber); text-shadow: 2px 2px 0 #3a1a14, 0 0 18px #e0a43a55; white-space: nowrap; }
+.biz-cash { display: flex; flex-direction: column; padding: 2px 12px; background: #0a1017cc; border: 1px solid var(--line2);
+  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px); }
+.biz-cash small { color: var(--dim); font-size: 8px; letter-spacing: .14em; }
+.biz-cash b { font-family: var(--f-head); font-weight: 700; font-size: 17px; line-height: 1.15; color: var(--amberhi); text-shadow: 0 0 12px #e0a43a66; }
+.biz-hint { flex: 1 1 240px; min-width: 0; font-size: 11px; color: var(--dim); }
+.biz-actions { display: flex; gap: 8px; margin-left: auto; }
+
+.biz-body { position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; display: flex; justify-content: center; padding: 12px 12px 18px; scrollbar-width: thin; scrollbar-color: #35485c #0c131a; }
+/* ширина подбирается так, чтобы кадр + окошки влезали в экран по высоте, а на узких экранах — по ширине */
+.biz-wrap { container-type: inline-size; flex: none; width: min(100%, max(640px, calc((100dvh - 410px) * 2.4925))); margin: auto 0; }
+
+/* ---------- сцена ---------- */
+.biz-stage { position: relative; width: 100%; aspect-ratio: 1979 / 794; overflow: hidden; isolation: isolate; background: #05080c; border: 1px solid var(--line2);
+  box-shadow: 0 0 0 3px #05080c, 0 0 0 4px #1d2a38, 0 18px 60px #000c, 0 0 90px #e0a43a14; }
+.biz-stage.hot { cursor: pointer; }
+.bz-base, .bz-lamps, .bz-glitch { image-rendering: auto; display: block; pointer-events: none; }
+.bz-base, .bz-lamps, .bz-fx { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bz-glitch { position: absolute; }
+/* свечение (как в хабе): один оверлей, режим screen; мерцание считает canvas */
+.bz-lamps { mix-blend-mode: screen; }
+.bz-fx { pointer-events: none; }
+.bz-vignette { background: radial-gradient(ellipse at 50% 46%, transparent 55%, rgba(0, 0, 0, .5) 100%); }
+.bz-scan { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .09) 0 1px, transparent 1px 3px); }
+
+/* ---------- рамка здания при наведении ---------- */
+.bz-brackets { position: absolute; z-index: 5; pointer-events: none; animation: bzBrIn .16s ease-out; }
+.bz-brackets i { position: absolute; width: 26px; height: 26px; border: 0 solid var(--amberhi); filter: drop-shadow(0 0 6px #e0a43a); }
+.bz-brackets i:nth-child(1) { left: 4px; top: 4px; border-left-width: 3px; border-top-width: 3px; }
+.bz-brackets i:nth-child(2) { right: 4px; top: 4px; border-right-width: 3px; border-top-width: 3px; }
+.bz-brackets i:nth-child(3) { left: 4px; bottom: 4px; border-left-width: 3px; border-bottom-width: 3px; }
+.bz-brackets i:nth-child(4) { right: 4px; bottom: 4px; border-right-width: 3px; border-bottom-width: 3px; }
+.bz-brackets span { position: absolute; left: 40px; top: 8px; padding: 3px 9px; font-family: var(--f-head); font-weight: 700; font-size: clamp(9px, 1.05cqw, 13px); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap;
+  color: var(--amberhi); background: #070b11e6; border: 1px solid var(--amber); box-shadow: 0 0 16px #e0a43a44; }
+@keyframes bzBrIn { from { opacity: 0; transform: scale(1.02) } to { opacity: 1; transform: none } }
+
+/* ---------- провода от зданий к окошкам ---------- */
+.bz-wires { position: relative; height: 32px; pointer-events: none; }
+.bz-wires svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bz-wires path { fill: none; stroke: #2b3b4c; stroke-width: 1.5px; vector-effect: non-scaling-stroke; transition: stroke .15s; }
+.bz-wires path.on { stroke: var(--amber); filter: drop-shadow(0 0 4px #e0a43a); }
+.bz-wire-dot { position: absolute; top: -4px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: #2b3b4c; transition: background .15s, box-shadow .15s; }
+.bz-wire-dot.on { background: var(--amberhi); box-shadow: 0 0 9px var(--amber); }
+
+/* ---------- окошки ---------- */
+.biz-panels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.bz-panel { position: relative; display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 11px 12px 12px; background: linear-gradient(180deg, #131c26f2, #0b1118f5); border: 1px solid var(--line);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); transition: border-color .15s, background .15s; }
+.bz-panel::before { content: ""; position: absolute; left: 0; top: 0; width: 26px; height: 2px; background: var(--amber); transition: width .2s; }
+.bz-panel.active { border-color: var(--amber); background: linear-gradient(180deg, #1b2633f5, #111922f7); box-shadow: inset 0 0 22px #e0a43a1f; }
+.bz-panel.active::before { width: 100%; box-shadow: 0 0 10px var(--amber); }
+.bz-panel.flash { animation: bzFlash .7s ease-out; }
+@keyframes bzFlash { 0%, 100% { filter: none } 25% { filter: brightness(1.45) } 55% { filter: brightness(1.1) } }
+.bz-ph { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bz-sign { padding: 1px 5px; font-family: var(--f-head); font-weight: 700; font-size: 9px; letter-spacing: .16em; color: var(--rust); border: 1px solid #5a2e24; }
+.bz-panel h3 { flex: 1 1 auto; min-width: 0; margin: 0; font-family: var(--f-head); font-weight: 700; font-size: 15px; letter-spacing: .05em; color: var(--txt); }
+.bz-lv { font-size: 10px; letter-spacing: .1em; color: var(--amber); white-space: nowrap; }
+.bz-panel.closed .bz-lv { color: var(--dim); }
+.bz-blurb { margin: 0; font-size: 10.5px; line-height: 1.35; color: #7a8896; font-style: italic; }
+.bz-eff small { display: block; margin-bottom: 2px; font-size: 8.5px; letter-spacing: .16em; color: var(--dim); }
+.bz-eff ul { display: flex; flex-direction: column; gap: 1px; margin: 0; padding: 0; list-style: none; }
+.bz-eff li { font-size: 11px; line-height: 1.35; color: var(--txt); }
+.bz-eff li::before { content: "▸ "; color: #4d5d6c; }
+.bz-eff.nx li { color: var(--amberhi); }
+.bz-eff.nx li::before { color: var(--amber); }
+.bz-buy { margin-top: auto; padding-top: 4px; }
+.bz-buy .btn { width: 100%; }
+.bz-need { margin-top: 4px; font-size: 10px; text-align: center; color: var(--bad); }
+
+/* ---------- узкие экраны: окошки 2×2 / в столбик, без проводов ---------- */
+@container (max-width: 980px) {
+  .bz-wires { display: none; }
+  .biz-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
+}
+@container (max-width: 520px) {
+  .biz-panels { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 820px) {
+  .biz-head { gap: 8px; padding: 6px 10px; }
+  .biz-head h2 { font-size: 16px; }
+  .biz-hint { display: none; }
+  .biz-body { padding: 8px 8px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bz-brackets, .bz-panel.flash { animation: none; }
+}

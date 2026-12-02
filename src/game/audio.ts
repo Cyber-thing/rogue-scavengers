@@ -38,6 +38,13 @@ export const Snd: any = {
   },
   hit(h?: boolean) { this.noise(0.09, h ? 0.35 : 0.2, "lowpass", h ? 1800 : 1200, 300); this.tone("square", h ? 140 : 200, 50, 0.1, h ? 0.2 : 0.1); },
   zap() { this.noise(0.12, 0.12, "bandpass", 4200, 900); this.tone("sawtooth", 1400, 200, 0.12, 0.06); },
+  /* Глитч при прокачке здания: рваный шум + падающий «пила»-тон + щелчок включения неона */
+  glitch() {
+    for (let i = 0; i < 6; i++) this.noise(0.04 + Math.random() * 0.05, 0.1, "bandpass", 1400 + Math.random() * 4200, 700, i * 0.1 + Math.random() * 0.04);
+    this.tone("sawtooth", 240, 55, 0.5, 0.05);
+    this.tone("square", 90, 90, 0.05, 0.08, 0.62);
+    this.noise(0.16, 0.12, "highpass", 3000, 6000, 0.66);
+  },
   swing() { this.noise(0.07, 0.07, "highpass", 2000, 4000); },
   shoot() { this.noise(0.06, 0.16, "bandpass", 2600, 900); this.tone("square", 700, 150, 0.07, 0.08); },
   coin() { this.tone("square", 988, 988, 0.06, 0.06); this.tone("square", 1319, 1319, 0.14, 0.06, 0.06); },
