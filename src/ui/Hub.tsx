@@ -3,12 +3,13 @@ import "../hub.css";
 import { DL } from "../game/consts";
 import { CLASSES } from "../game/content";
 import { G, meta, notify } from "../game/state";
-import { Snd } from "../game/audio";
+import { Music, Snd } from "../game/audio";
 import { beginRiot, openModal, resetProgress, startRun } from "../game/economy";
 import { Btn, useGame } from "./common";
 import { DOOR, HUB_CHARS, HULK_ARM, HULK_ELBOW, HULK_PLATE, IH, IW, SCREENS, boxStyle, pctX, pctY, poly, type CharId } from "./hubData";
 
 import hubBg from "../assets/hub/hub.jpg";
+import hubEmpty from "../assets/hub/hub_empty.jpg";
 import riotWord from "../assets/hub/riot.png";
 import plateHulk from "../assets/hub/plate_hulk.png";
 import mRat from "../assets/hub/m_rat.png";
@@ -42,17 +43,47 @@ const S = 0.5;
 const CW = Math.round(IW * S);
 const CH = Math.round(IH * S);
 
-function HubFx() {
+function HubFx({ bg, cutter }: { bg: string; cutter: boolean }) {
   const noiseRef = useRef<HTMLCanvasElement>(null);
   const glitchRef = useRef<HTMLCanvasElement>(null);
   const dustRef = useRef<HTMLCanvasElement>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const cfg = useRef({ cutter });
+  cfg.current.cutter = cutter;
+  useEffect(() => { if (imgRef.current) imgRef.current.src = bg; }, [bg]);
 
   useEffect(() => {
     const nc = noiseRef.current, gc = glitchRef.current, dc = dustRef.current;
     if (!nc || !gc || !dc) return;
     const n = nc.getContext("2d")!, g = gc.getContext("2d")!, d = dc.getContext("2d")!;
     const img = new Image();
-    img.src = hubBg;
+    img.src = bg;
+    imgRef.current = img;
+
+    // Силуэты бойцов: помехи и глитч рисуются «на фоне», за спинами персонажей.
+    const mkCut = (ids: CharId[]) => {
+      const cv = document.createElement("canvas"); cv.width = CW; cv.height = CH;
+      const cx = cv.getContext("2d")!;
+      for (const id of ids) {
+        const c = HUB_CHARS.find((h) => h.id === id)!;
+        const im = new Image();
+        im.onload = () => {
+          // лёгкое расширение маски (±1px), чтобы снег не заходил на контуры
+          for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) cx.drawImage(im, c.box.x * S + dx, c.box.y * S + dy, c.box.w * S, c.box.h * S);
+        };
+        im.src = BODY_MASK[id];
+      }
+      return cv;
+    };
+    const cutBase = mkCut(["rat", "hulk", "runner"]);
+    const cutCutter = mkCut(["cutter"]);
+    const carve = (ctx: CanvasRenderingContext2D) => {
+      ctx.save();
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.drawImage(cutBase, 0, 0);
+      if (cfg.current.cutter) ctx.drawImage(cutCutter, 0, 0);
+      ctx.restore();
+    };
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
     const frames = SCREENS.map((s) => n.createImageData(Math.max(1, Math.round(s.w * S)), Math.max(1, Math.round(s.h * S))));
@@ -99,6 +130,8 @@ function HubFx() {
         }
       });
 
+      carve(n);
+
       /* --- глитч-срезы: кусок самой картинки, сдвинутый вбок --- */
       const nowMs = ts;
       if (!reduce && nowMs > nextGlitch && glitchUntil < nowMs) {
@@ -121,6 +154,7 @@ function HubFx() {
           }
           g.restore();
         }
+        carve(g);
         hadGlitch = true;
       }
 
@@ -135,7 +169,7 @@ function HubFx() {
         d.fillRect(m.x * S, m.y * S, m.r, m.r);
       }
       puffT -= dt;
-      if (puffT <= 0) { puffT = 0.45 + Math.random() * 0.5; puffs.push({ x: 1318 + Math.random() * 8, y: 388, vx: (Math.random() - 0.3) * 7, vy: -(10 + Math.random() * 9), age: 0, life: 3 + Math.random() * 1.5 }); }
+      if (puffT <= 0 && cfg.current.cutter) { puffT = 0.45 + Math.random() * 0.5; puffs.push({ x: 1318 + Math.random() * 8, y: 388, vx: (Math.random() - 0.3) * 7, vy: -(10 + Math.random() * 9), age: 0, life: 3 + Math.random() * 1.5 }); }
       for (let i = puffs.length - 1; i >= 0; i--) {
         const p = puffs[i]; p.age += dt;
         if (p.age > p.life) { puffs.splice(i, 1); continue; }
@@ -171,13 +205,19 @@ function HubFx() {
 /* ================================ ХАБ ================================ */
 export function Hub() {
   const g = useGame();
-  const [hover, setHover] = useState<CharId | "door" | null>(null);
+  const [hover, setHover] = useState<CharId | "door" | "chair" | null>(null);
   const [dossier, setDossier] = useState<CharId | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
   const cutterOpen = ((meta.biz?.clinic as number) | 0) >= (CLASSES.cutter.needClinic || 1);
   const riot = !!g.riot;
+  const bgSrc = cutterOpen ? hubBg : hubEmpty; // пока Резак не открыта — на её месте пустой стул
 
+  // у хаба своя музыка; при выходе возвращается основная тема
+  useEffect(() => {
+    Music.setScene("hub");
+    return () => Music.setScene("main");
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.code === "Escape") setDossier(null); };
     document.addEventListener("keydown", onKey);
@@ -201,7 +241,7 @@ export function Hub() {
     beginRiot();
   };
 
-  const hoverChar = (id: CharId) => (id === "cutter" && !cutterOpen ? null : id);
+  const hoverChar = (id: CharId) => (id === "cutter" && !cutterOpen ? "chair" : id);
   const dChar = dossier ? HUB_CHARS.find((c) => c.id === dossier)! : null;
   const dDef = dChar ? CLASSES[dChar.cls] : null;
   const dCx = dChar ? (dChar.box.x + dChar.box.w / 2) / IW * 100 : 50;
@@ -209,14 +249,14 @@ export function Hub() {
   return (
     <main className={"hub" + (riot ? " is-riot" : "")} aria-label="Хаб — убежище банды">
       <div className="hub-inner">
-        <div className="hub-backdrop" style={{ backgroundImage: `url(${hubBg})` }} aria-hidden="true" />
+        <div className="hub-backdrop" style={{ backgroundImage: `url(${bgSrc})` }} aria-hidden="true" />
         <div className="hub-stage" onClick={() => setDossier(null)}>
-          <img className="hub-bg" src={hubBg} alt="Убежище Scavenger Kingdom" draggable={false} />
+          <img className="hub-bg" src={bgSrc} alt="Убежище Scavenger Kingdom" draggable={false} />
 
           {/* Громила качает гантель: подложка + вращающийся слой руки */}
           <img className="hulk-plate" src={plateHulk} alt="" aria-hidden="true" style={boxStyle(HULK_PLATE)} draggable={false} />
           <div className="hulk-arm fx" aria-hidden="true" style={{
-            backgroundImage: `url(${hubBg})`, clipPath: `polygon(${poly(HULK_ARM)})`,
+            backgroundImage: `url(${bgSrc})`, clipPath: `polygon(${poly(HULK_ARM)})`,
             transformOrigin: `${(HULK_ELBOW[0] / IW) * 100}% ${(HULK_ELBOW[1] / IH) * 100}%`,
           }} />
 
@@ -239,12 +279,12 @@ export function Hub() {
           <div className="fx lamp-glow screen-bloom" style={at(1400, 345, 220, 120)} />
           <div className="fx lamp-glow screen-bloom" style={at(1736, 270, 240, 220)} />
           <div className="fx lamp-glow screen-bloom" style={at(664, 246, 130, 150)} />
-          <HubFx />
+          <HubFx bg={bgSrc} cutter={cutterOpen} />
 
           {/* Свет экранов на лицах Раннера и Резака */}
           <div className="fx face-light runner-light" style={at(871, 323, 46, 54)}><i /><i /><i /></div>
           <div className="fx eye-light" style={at(886, 326, 13, 13)} />
-          <div className="fx face-light cutter-light" style={at(1512, 361, 48, 58)}><i /><i /><i /></div>
+          {cutterOpen && <div className="fx face-light cutter-light" style={at(1512, 361, 48, 58)}><i /><i /><i /></div>}
 
           {/* Подсветка при наведении */}
           {HUB_CHARS.map((c) => {
@@ -261,6 +301,12 @@ export function Hub() {
               {CLASSES[c.cls].name}<small>{CLASSES[c.cls].tag}</small>
             </div>
           ))}
+
+          {!cutterOpen && (
+            <div className={"fx name-tag" + (hover === "chair" ? " on" : "")} style={{ left: pctX(1505), top: pctY(304) }}>
+              Свободное место<small>откроется с клиникой рипера</small>
+            </div>
+          )}
 
           {/* Дверь: НАЧАТЬ ВОССТАНИЕ */}
           <div className={"fx door-hl" + (hover === "door" ? " on" : "")} style={boxStyle(DOOR)} />
@@ -292,7 +338,7 @@ export function Hub() {
                   key={c.id} className={open ? "hot" : "cold"} points={c.poly.map((p) => p.join(",")).join(" ")}
                   role={open ? "button" : undefined} tabIndex={open ? 0 : undefined} aria-label={open ? `Досье: ${CLASSES[c.cls].name}` : undefined}
                   onPointerEnter={() => setHover(hoverChar(c.id))}
-                  onPointerLeave={() => setHover((h) => (h === c.id ? null : h))}
+                  onPointerLeave={() => setHover((h) => (h === c.id || h === "chair" ? null : h))}
                   onFocus={() => open && setHover(c.id)} onBlur={() => setHover(null)}
                   onClick={(e) => { e.stopPropagation(); openDossier(c.id); }}
                   onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDossier(c.id); } }}

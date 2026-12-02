@@ -65,7 +65,7 @@ export const Snd: any = {
 
 /* Музыка: 84 BPM, минор, тёплый пад через ФНЧ + эхо, бас, арпеджио */
 export const Music: any = {
-  step: 0, next: 0, bus: null as GainNode | null, timer: 0,
+  step: 0, next: 0, bus: null as GainNode | null, hubBus: null as GainNode | null, timer: 0, scene: "main" as "main" | "hub",
   start() {
     const c: AudioContext = Snd.ctx;
     this.bus = c.createGain(); this.bus.gain.value = 0.5;
@@ -73,12 +73,25 @@ export const Music: any = {
     const dly = c.createDelay(1); dly.delayTime.value = 60 / 84 * 0.75;
     const fb = c.createGain(); fb.gain.value = 0.32; const wet = c.createGain(); wet.gain.value = 0.35;
     this.bus.connect(lp); lp.connect(Snd.out); lp.connect(dly); dly.connect(fb); fb.connect(dly); dly.connect(wet); wet.connect(Snd.out);
+    // отдельная шина для музыки хаба: мягче, глуше, своё пунктирное эхо
+    this.hubBus = c.createGain(); this.hubBus.gain.value = 0.55;
+    const hlp = c.createBiquadFilter(); hlp.type = "lowpass"; hlp.frequency.value = 1700; hlp.Q.value = 0.6;
+    const hd = c.createDelay(1); hd.delayTime.value = 60 / 74 * 0.75;
+    const hfb = c.createGain(); hfb.gain.value = 0.38; const hwet = c.createGain(); hwet.gain.value = 0.3;
+    const hdl = c.createBiquadFilter(); hdl.type = "lowpass"; hdl.frequency.value = 1400;
+    this.hubBus.connect(hlp); hlp.connect(Snd.out); hlp.connect(hd); hd.connect(hdl); hdl.connect(hfb); hfb.connect(hd); hdl.connect(hwet); hwet.connect(Snd.out);
     this.next = c.currentTime + 0.15; this.loop();
+  },
+  /* Смена темы: «main» — основная, «hub» — убежище банды */
+  setScene(sc: "main" | "hub") {
+    if (this.scene === sc) return;
+    this.scene = sc; this.step = 0;
+    if (Snd.ctx) this.next = Snd.ctx.currentTime + 0.12;
   },
   loop() {
     const c: AudioContext | null = Snd.ctx; if (!c) return;
     let n = 0;
-    while (this.next < c.currentTime + 0.3 && n++ < 32) { this.play(this.step, Math.max(0, this.next - c.currentTime)); this.next += 60 / 84 / 4; this.step = (this.step + 1) % 64; }
+    while (this.next < c.currentTime + 0.3 && n++ < 32) { const dl = Math.max(0, this.next - c.currentTime); if (this.scene === "hub") { this.playHub(this.step, dl); this.next += 60 / 74 / 4; } else { this.play(this.step, dl); this.next += 60 / 84 / 4; } this.step = (this.step + 1) % 64; }
     if (this.next < c.currentTime - 1) this.next = c.currentTime + 0.1;
     this.timer = window.setTimeout(() => this.loop(), 90);
   },
@@ -94,5 +107,55 @@ export const Music: any = {
     if (st % 8 === 0) Snd.tone("sine", 140, 40, 0.18, 0.22, dl, this.bus);
     if (st % 8 === 4) Snd.noise(0.12, 0.08, "bandpass", 1800, 1000, dl, this.bus);
     if (st % 2 === 1) Snd.noise(0.03, 0.03, "highpass", 7000, 7000, dl, this.bus);
+  },
+  /* Мягкий звук с плавной атакой (для пэдов и «рабочих» аккордов) */
+  soft(type: OscillatorType, f: number, dur: number, vol: number, att: number, dl: number, dest: AudioNode, det = 0) {
+    const c: AudioContext = Snd.ctx; if (!c || !Snd.on) return;
+    const t = c.currentTime + dl, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.value = f; if (det) o.detune.value = det;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.05);
+  },
+  /* Тема хаба: 74 BPM, d-moll, даунтемпо — электропиано, сабы, свинговый бит, редкая мелодия */
+  playHub(s: number, dl: number) {
+    if (!Snd.on) return;
+    const bus: AudioNode = this.hubBus, bar = s >> 4, st = s & 15, sd = 60 / 74 / 4;
+    const d = dl + (st & 1 ? sd * 0.2 : 0); // свинг
+    const roots = [73.42, 58.27, 49, 55];
+    const keys = [
+      [146.83, 174.61, 220, 261.63, 329.63],   // Dm9
+      [116.54, 146.83, 174.61, 220, 261.63],   // Bbmaj7
+      [116.54, 146.83, 174.61, 220, 293.66],   // Gm9
+      [138.59, 164.81, 196, 220, 277.18],      // A7
+    ][bar];
+    // пэд на весь такт
+    if (st === 0) for (const f of [keys[0], keys[2], keys[4]]) { this.soft("sawtooth", f, 3.7, 0.014, 1.0, dl, bus, -7); this.soft("sawtooth", f, 3.7, 0.014, 1.0, dl, bus, 7); }
+    // электропиано: аккорд на раз и синкопа на «и» третьей доли
+    const rhodes = (vel: number, strum: number) => keys.forEach((f, i) => {
+      this.soft("sine", f * 2, 1.7, 0.05 * vel, 0.012, d + i * strum, bus);
+      this.soft("triangle", f, 1.3, 0.04 * vel, 0.01, d + i * strum, bus);
+      this.soft("sine", f * 4, 0.35, 0.012 * vel, 0.005, d + i * strum, bus);
+    });
+    if (st === 0) rhodes(1, 0.018);
+    if (st === 10) rhodes(0.7, 0.012);
+    if (st === 6 && bar % 2 === 1) rhodes(0.45, 0.01);
+    // саб-бас
+    if (st === 0 || st === 7 || st === 10) { const f = roots[bar] * (st === 10 ? 2 : 1); Snd.tone("sine", f, f, st === 0 ? 0.9 : 0.35, 0.2, d, bus); Snd.tone("triangle", f * 2, f * 2, 0.2, 0.025, d, bus); }
+    // ударные
+    if (st === 0 || st === 7 || (st === 10 && bar % 2 === 0) || (st === 14 && bar === 3)) Snd.tone("sine", 125, 40, 0.24, 0.34, d, bus);
+    if (st === 8) { Snd.noise(0.2, 0.16, "bandpass", 1900, 800, d, bus); Snd.tone("triangle", 200, 130, 0.12, 0.09, d, bus); }
+    if (st % 2 === 0) Snd.noise(0.035, st % 4 === 2 ? 0.05 : 0.03, "highpass", 8200, 8200, d, bus);
+    if (st === 15 && bar % 2 === 1) Snd.noise(0.05, 0.04, "highpass", 7500, 7500, d, bus);
+    // виниловый треск
+    if (Math.random() < 0.22) Snd.noise(0.012, 0.03 + Math.random() * 0.03, "highpass", 4500 + Math.random() * 2500, 6000, dl + Math.random() * sd, bus);
+    // редкая мелодия (треугольник, тонет в эхо)
+    const lead: Record<number, number>[] = [
+      { 2: 440, 6: 587.33, 12: 523.25 },
+      { 2: 587.33, 8: 698.46, 12: 659.25 },
+      { 4: 587.33, 10: 466.16 },
+      { 0: 554.37, 6: 659.25, 10: 440 },
+    ];
+    const lf = lead[bar][st];
+    if (lf) { this.soft("triangle", lf, 1.1, 0.05, 0.03, d, bus); this.soft("sine", lf * 2, 0.6, 0.012, 0.03, d, bus); }
   },
 };
