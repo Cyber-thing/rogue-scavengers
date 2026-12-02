@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getMenuIntroState, MENU_SUBTITLE, MENU_TIMING } from "../game/menuIntro";
-import { enterHub } from "../game/economy";
+import { beginGame, startIntro } from "../game/economy";
 import { Snd } from "../game/audio";
 import { meta } from "../game/state";
 import { Btn } from "./common";
@@ -211,11 +211,11 @@ export function MainMenu() {
   }, [reducedMotion]);
 
   // «Начать / Продолжить»: сначала экран гаснет как старый телевизор, затем открывается хаб
-  const startGame = () => {
+  const startGame = (go: () => void = beginGame) => {
     if (leaving) return;
     setLeaving(true);
     Snd.init(); Snd.resume(); Snd.zap();
-    window.setTimeout(enterHub, reducedMotion ? 120 : 640);
+    window.setTimeout(go, reducedMotion ? 120 : 640);
   };
 
   const skipIntro = () => {
@@ -273,10 +273,15 @@ export function MainMenu() {
           variant="amber"
           className="btn-xl"
           data-start="true"
-          onClick={startGame}
+          onClick={() => startGame()}
         >
           ▶ {hasProgress ? "Продолжить" : "Начать игру"}
         </Btn>
+        {hasProgress && (
+          <Btn variant="ghost" onClick={() => startGame(startIntro)}>
+            ◉ Вступление
+          </Btn>
+        )}
       </nav>
     </main>
   );

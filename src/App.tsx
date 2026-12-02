@@ -3,6 +3,7 @@ import { initGame } from "./game/engine";
 import { ArenaView, Cards, Sidebar, TopBar } from "./ui/hud";
 import { Hub, RiotOverlay } from "./ui/Hub";
 import { MainMenu } from "./ui/MainMenu";
+import { Cutscene, StaticFlash } from "./ui/Cutscene";
 import { ModalHost } from "./ui/modals";
 import { useGame } from "./ui/common";
 
@@ -25,6 +26,8 @@ export default function App() {
         <ModalHost />
       </>
     );
+  else if (G.mode === "intro")
+    screen = <Cutscene />;
   else if (G.mode === "hub")
     screen = (
       <>
@@ -47,6 +50,7 @@ export default function App() {
     <>
       {screen}
       {G.riot && <RiotOverlay />}
+      {G.staticOut && <StaticFlash />}
     </>
   );
 }

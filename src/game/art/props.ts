@@ -1,5 +1,5 @@
 /* Иконки предметов, символы автомата, бизнесы, уличные пропсы (включая ховер-спиннеры). */
-import { Px, ramp, polyM, ellM, capM, rectM, unionM, darken, lighten } from "./px";
+import { Px, ramp, polyM, ellM, capM, rectM, darken, lighten } from "./px";
 import { mkCanvas } from "../util";
 
 /* ------------------------------ ИКОНКИ 24×24 ------------------------------ */

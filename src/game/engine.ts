@@ -7,11 +7,11 @@ import { render } from "./render";
 import { initArt } from "./art/world";
 import { iconCanvas } from "./art/props";
 import { SYMS } from "./content";
-import { Casino, casinoUpdate, closeModal, enterHub, selectUnit, setCmd, showMenu, startRun, toggleSound, togglePause } from "./economy";
+import { Casino, casinoUpdate, beginGame, closeModal, selectUnit, setCmd, showMenu, startRun, toggleSound, togglePause } from "./economy";
 import { clamp } from "./util";
 
 function syncBodyState() {
-  const st = G.mode === "menu" || G.mode === "hub" ? "title" : G.mode === "results" ? "gameover" : G.paused ? "paused" : "playing";
+  const st = G.mode === "menu" || G.mode === "hub" || G.mode === "intro" ? "title" : G.mode === "results" ? "gameover" : G.paused ? "paused" : "playing";
   if (document.body && document.body.dataset.state !== st) document.body.dataset.state = st;
 }
 
@@ -64,7 +64,7 @@ export function arenaMouse(e: MouseEvent, cv: HTMLCanvasElement) {
 function onKey(e: KeyboardEvent) {
   Snd.init(); Snd.resume(); if (e.repeat) return;
   if (e.code === "Escape" && G.modal && G.mode !== "results") { closeModal(); return; }
-  if (G.mode === "menu" && !G.modal && (e.code === "Enter" || e.code === "Space")) { e.preventDefault(); enterHub(); syncBodyState(); return; }
+  if (G.mode === "menu" && !G.modal && (e.code === "Enter" || e.code === "Space")) { e.preventDefault(); beginGame(); syncBodyState(); return; }
   if (G.mode !== "run" || G.modal) return;
   const c = e.code;
   if (c === "Space" || c === "KeyP") { e.preventDefault(); togglePause(); syncBodyState(); return; }

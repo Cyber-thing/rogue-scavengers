@@ -153,6 +153,22 @@ export function showMenu() {
 export function enterHub() {
   G.modal = null; G.mode = "hub"; G.paused = false; G.selItem = -1; G.riot = false; newRun(true); notify();
 }
+/* Есть ли у игрока прогресс (тогда «Продолжить», а не «Новая игра») */
+export function hasProgress(): boolean {
+  return meta.runs > 0 || meta.laundered > 0 || Object.values(meta.biz || {}).some((v: any) => (v | 0) > 0);
+}
+/* Вступительная заставка-комикс (после неё — RIOT и хаб) */
+export function startIntro() {
+  G.modal = null; G.mode = "intro"; G.paused = false; G.selItem = -1; G.riot = false; G.staticOut = false; notify();
+}
+/* Заставка закончилась или пропущена: входим в хаб сквозь помехи */
+export function finishIntro() {
+  enterHub(); G.staticOut = true; notify();
+}
+/* Старт из главного меню: новая игра → заставка, продолжение → сразу хаб */
+export function beginGame() {
+  if (hasProgress()) enterHub(); else startIntro();
+}
 /* Дверь в хабе: запускает экран RIOT, а затем сам забег (см. RiotOverlay) */
 export function beginRiot() {
   if (G.riot) return; G.riot = true; notify();
