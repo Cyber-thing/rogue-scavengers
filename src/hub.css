@@ -145,7 +145,7 @@
 .hub-cash b { font-size: 15px; color: var(--amberhi); }
 .hub-bottom { position: absolute; z-index: 30; left: 0; right: 0; bottom: 16px; display: flex; justify-content: center; align-items: center; gap: 12px; pointer-events: none; }
 .hub-bottom .btn { pointer-events: auto; box-shadow: 0 8px 24px #000a; }
-.hub-corner { position: absolute; z-index: 30; bottom: 16px; }
+.hub-corner { position: absolute; z-index: 30; bottom: 16px; display: flex; gap: 8px; }
 .hub-corner.l { left: 16px; } .hub-corner.r { right: 16px; }
 .hub-corner .btn { opacity: .75; }
 .hub-corner .btn:hover { opacity: 1; }

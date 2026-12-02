@@ -3,8 +3,8 @@ import { getMenuIntroState, MENU_SUBTITLE, MENU_TIMING } from "../game/menuIntro
 import { beginGame, startIntro } from "../game/economy";
 import { Snd } from "../game/audio";
 import { meta } from "../game/state";
-import { Btn } from "./common";
-import keyart from "../assets/keyart.jpg";
+import { Btn, SoundBtn } from "./common";
+import keyart from "../assets/keyart.webp";
 import { cn } from "../utils/cn";
 
 interface BlastParticle {
@@ -214,7 +214,7 @@ export function MainMenu() {
   const startGame = (go: () => void = beginGame) => {
     if (leaving) return;
     setLeaving(true);
-    Snd.init(); Snd.resume(); Snd.zap();
+    Snd.unlock(); Snd.zap();
     window.setTimeout(go, reducedMotion ? 120 : 640);
   };
 
@@ -282,6 +282,7 @@ export function MainMenu() {
             ◉ Вступление
           </Btn>
         )}
+        <SoundBtn />
       </nav>
     </main>
   );

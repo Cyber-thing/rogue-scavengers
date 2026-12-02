@@ -42,7 +42,7 @@ function drawCasino() {
 
 /* ---------- ввод по арене ---------- */
 export function arenaMouse(e: MouseEvent, cv: HTMLCanvasElement) {
-  Snd.init(); Snd.resume();
+  Snd.unlock();
   const r = G.run; if (G.mode !== "run" || G.modal || r.ending) return;
   const rc = cv.getBoundingClientRect();
   const wx = ((e.clientX - rc.left) * W / rc.width + Math.round(r.camX * K)) / K, wy = ((e.clientY - rc.top) * H / rc.height) / K;
@@ -62,7 +62,7 @@ export function arenaMouse(e: MouseEvent, cv: HTMLCanvasElement) {
 }
 
 function onKey(e: KeyboardEvent) {
-  Snd.init(); Snd.resume(); if (e.repeat) return;
+  Snd.unlock(); if (e.repeat) return;
   if (e.code === "Escape" && G.modal && G.mode !== "results") { closeModal(); return; }
   if (G.mode === "menu" && !G.modal && (e.code === "Enter" || e.code === "Space")) { e.preventDefault(); beginGame(); syncBodyState(); return; }
   if (G.mode !== "run" || G.modal) return;
@@ -106,7 +106,12 @@ export async function initGame() {
   else showMenu();
   syncBodyState();
   document.addEventListener("keydown", onKey);
-  document.addEventListener("pointerdown", () => { Snd.init(); Snd.resume(); }, { once: false });
+  // Жест пользователя разблокирует звук. pointerdown не считается «активацией» на тач-экранах и в Safari,
+  // поэтому слушаем ещё и pointerup/touchend/click; на возврат во вкладку — возобновляем контекст.
+  const unlock = () => Snd.unlock();
+  for (const ev of ["pointerdown", "pointerup", "touchend", "click"]) document.addEventListener(ev, unlock, { capture: true, passive: true });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) Snd.resume(); });
+  window.addEventListener("focus", () => Snd.resume());
   G.ready = true; notify(); requestAnimationFrame(frame);
 }
 export { clamp };

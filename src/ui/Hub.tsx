@@ -5,13 +5,13 @@ import { CLASSES } from "../game/content";
 import { G, meta, notify } from "../game/state";
 import { Music, Snd } from "../game/audio";
 import { beginRiot, openModal, resetProgress, startRun } from "../game/economy";
-import { Btn, useGame } from "./common";
+import { Btn, SoundBtn, useGame } from "./common";
 import { DOOR, HUB_CHARS, HULK_BULB, IH, IW, MH, MW, M_CHAIR_TAG, M_CHARS, M_DOOR, M_HULK_BULB, M_SCREENS, SCREENS, boxStyle, type CharId } from "./hubData";
 import { HubFx, HubStatic, type FxSpec } from "./hubFx";
 
-import hubBg from "../assets/hub/hub.jpg";
-import hubEmpty from "../assets/hub/hub_empty.jpg";
-import hubVert from "../assets/hub/vert.png"; // вертикальный хаб для телефона (768×1360)
+import hubBg from "../assets/hub/hub.webp";
+import hubEmpty from "../assets/hub/hub_empty.webp";
+import hubVert from "../assets/hub/vert.webp"; // вертикальный хаб для телефона (768×1360)
 import riotWord from "../assets/hub/riot.png";
 import mRat from "../assets/hub/m_rat.png";
 import mHulk from "../assets/hub/m_hulk.png";
@@ -21,10 +21,10 @@ import gRat from "../assets/hub/g_rat.png";
 import gHulk from "../assets/hub/g_hulk.png";
 import gRunner from "../assets/hub/g_runner.png";
 import gCutter from "../assets/hub/g_cutter.png";
-import portraitRat from "../assets/images/portrait_rat_1795772298965.jpg";
-import portraitHulk from "../assets/images/portrait_hulk_1795772297781.jpg";
-import portraitRunner from "../assets/images/portrait_runner_1795772299291.jpg";
-import portraitCutter from "../assets/images/portrait_cutter_1795772300358.jpg";
+import portraitRat from "../assets/portraits/rat.webp";
+import portraitHulk from "../assets/portraits/hulk.webp";
+import portraitRunner from "../assets/portraits/runner.webp";
+import portraitCutter from "../assets/portraits/cutter.webp";
 
 // Необязательная картинка вертикального хаба «без Резака» (пустое кресло): положи
 // src/assets/hub/hub_mobile_empty.jpg (той же раскладки, что vert.png) — и она подхватится сама.
@@ -182,7 +182,7 @@ export function Hub() {
   const enterDoor = () => {
     if (riot) return;
     setDossier(null); setHover(null);
-    Snd.init(); Snd.resume();
+    Snd.unlock();
     beginRiot();
   };
 
@@ -378,7 +378,7 @@ export function Hub() {
         <div className="hub-bottom">
           <Btn onClick={() => openModal("biz")}>Улучшить Свалку</Btn>
         </div>
-        <div className="hub-corner l"><Btn small variant="ghost" onClick={() => openModal("help")}>Как играть</Btn></div>
+        <div className="hub-corner l"><Btn small variant="ghost" onClick={() => openModal("help")}>Как играть</Btn><SoundBtn /></div>
         <div className="hub-corner r">
           <Btn small variant="ghost" onClick={() => { if (confirmReset) { setConfirmReset(false); resetProgress(); } else setConfirmReset(true); }}>
             {confirmReset ? "Точно сбросить?" : "Сбросить прогресс"}

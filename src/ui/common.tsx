@@ -1,5 +1,7 @@
 import { useSyncExternalStore, type ReactNode } from "react";
-import { G, getVer, subscribe } from "../game/state";
+import { G, getVer, meta, subscribe } from "../game/state";
+import { Snd } from "../game/audio";
+import { toggleSound } from "../game/economy";
 import { cn } from "../utils/cn";
 
 export function useGame() {
@@ -33,5 +35,17 @@ export function Modal(p: { children: ReactNode; wide?: boolean }) {
         {p.children}
       </div>
     </div>
+  );
+}
+
+/* Переключатель звука для меню и хаба (раньше он был только в забеге, и выключенный звук «залипал» в сохранении) */
+export function SoundBtn(p: { className?: string }) {
+  useGame();
+  const on = !!meta.sound;
+  return (
+    <Btn small variant="ghost" className={p.className} title="Звук и музыка (клавиша M в забеге)"
+      onClick={() => { toggleSound(); Snd.unlock(); if (meta.sound) Snd.click(); }}>
+      {on ? "♪ Звук: вкл" : "✕ Звук: выкл"}
+    </Btn>
   );
 }

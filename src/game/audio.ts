@@ -1,24 +1,60 @@
 /* Процедурный звук (Web Audio) — приглушённый ночной синтвейв + уличные эффекты. */
 export const Snd: any = {
   ctx: null as AudioContext | null, out: null as GainNode | null, on: true, nb: null as AudioBuffer | null,
+  fails: 0, keepAlive: null as HTMLAudioElement | null,
+  /* Создаём контекст ТОЛЬКО из пользовательского жеста. Ошибки больше не глотаются молча,
+     а недостроенный контекст закрывается (раньше каждый клик плодил новый «мёртвый» контекст). */
   init() {
-    if (this.ctx) return;
+    if (this.ctx || this.fails >= 3 || typeof window === "undefined") return;
+    let c: AudioContext | null = null;
     try {
       const AC = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AC) return;
-      this.ctx = new AC();
-      this.out = this.ctx.createGain();
-      this.out.gain.value = this.on ? 0.55 : 0;
-      const comp = this.ctx.createDynamicsCompressor();
-      this.out.connect(comp); comp.connect(this.ctx.destination);
-      const n = (this.ctx.sampleRate * 1.6) | 0;
-      this.nb = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
-      const d = this.nb.getChannelData(0);
+      if (!AC) { this.fails = 3; return; }
+      c = new AC({ latencyHint: "interactive" });
+      const out = c.createGain();
+      out.gain.value = this.on ? 0.55 : 0;
+      const comp = c.createDynamicsCompressor();
+      out.connect(comp); comp.connect(c.destination);
+      const n = (c.sampleRate * 1.6) | 0;
+      const nb = c.createBuffer(1, n, c.sampleRate);
+      const d = nb.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      this.ctx = c; this.out = out; this.nb = nb;
+      c.addEventListener("statechange", () => { if (c!.state !== "running") this.resume(); });
       Music.start();
-    } catch { this.ctx = null; }
+    } catch (err) {
+      this.fails++; this.ctx = null; this.out = null; this.nb = null;
+      console.warn("[audio] init failed:", err);
+      try { c?.close(); } catch { /* ignore */ }
+    }
   },
-  resume() { if (this.ctx && this.ctx.state === "suspended") this.ctx.resume(); },
+  /* Вызывать из любого жеста (pointerdown/up, touchend, click, keydown). Дёшево, если уже играет. */
+  unlock() {
+    this.init();
+    const c: AudioContext | null = this.ctx; if (!c) return;
+    // iOS Safari: звук Web Audio глушится боковым переключателем «без звука» — переводим сессию в «playback»
+    try { const s = (navigator as any).audioSession; if (s && s.type !== "playback") s.type = "playback"; } catch { /* ignore */ }
+    this.resume();
+    if (!this.keepAlive) this.startKeepAlive();
+  },
+  /* Безгромкий <audio> в цикле: заставляет iOS считать страницу «медиаплеером» (иначе беззвучный режим) */
+  startKeepAlive() {
+    try {
+      const SR = 8000, N = 800, buf = new ArrayBuffer(44 + N * 2), v = new DataView(buf);
+      const w = (o: number, s: string) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+      w(0, "RIFF"); v.setUint32(4, 36 + N * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+      v.setUint16(22, 1, true); v.setUint32(24, SR, true); v.setUint32(28, SR * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      w(36, "data"); v.setUint32(40, N * 2, true);
+      const a = new Audio(URL.createObjectURL(new Blob([buf], { type: "audio/wav" })));
+      a.loop = true; a.volume = 0.0001; a.setAttribute("playsinline", "");
+      this.keepAlive = a;
+      a.play().catch(() => { this.keepAlive = null; });
+    } catch { this.keepAlive = null; }
+  },
+  resume() {
+    const c: AudioContext | null = this.ctx;
+    if (c && c.state !== "running" && (c.state as string) !== "closed") c.resume().catch(() => { /* нужен жест — повторим на следующем */ });
+  },
   setOn(v: boolean) { this.on = v; if (this.out) this.out.gain.setTargetAtTime(v ? 0.55 : 0, this.ctx.currentTime, 0.02); },
   tone(type: OscillatorType, f0: number, f1: number, dur: number, vol = 0.15, dl = 0, dest?: AudioNode) {
     if (!this.ctx || !this.on) return;
